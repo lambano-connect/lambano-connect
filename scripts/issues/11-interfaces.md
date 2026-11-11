@@ -2,11 +2,14 @@
 The PO has not picked the catalog or PSP vendors yet. Strict adapter interfaces let us build Sprints 2-3 now and plug the vendor in later.
 
 ## Tasks
-**CatalogProvider** (feeds C3 auto-fill and web catalog browsing)
-- [ ] `parseUrl(url)` -> title, price + currency, images, merchant, optional weight/category hints, source URL
-- [ ] `search(query, filters)` and `getProduct(id)` for curated categories
+**CatalogProvider** (the MVP Shop syncs products from partner marketplaces into our catalog, and keeps link paste C3)
+- [ ] `listCategory(marketplace, category, cursor)` -> page of products, for batch sync into our DB
+- [ ] `getProduct(marketplace, externalId)` -> fresh price/availability (re-checked before purchase)
+- [ ] `parseUrl(url)` -> product for C3 auto-fill (title, price + currency, images, merchant, optional weight/category hints)
+- [ ] Output mapped to the shared `CatalogProduct` schema; provider-specific fields stay inside the adapter
+- [ ] Sync job design (doc + interface only this sprint): small batches via QStash/cron inside Vercel's timeout, upsert by (marketplace, externalId), mark missing products unavailable
 - [ ] Response cache in Upstash (24 h TTL; target -80 % API calls)
-- [ ] `MockCatalogProvider` with fixtures for Shein, Zara, Amazon, TikTok Shop URLs
+- [ ] `MockCatalogProvider` with fixtures for Shein, Zara, Amazon, TikTok Shop (categories + URLs)
 
 **PaymentGateway** (C6)
 - [ ] `initiate({ amountFcfa, method: airtel|mobicash, msisdn, reference })`, `getStatus(id)`, `verifyWebhook(req)`
@@ -19,10 +22,11 @@ The PO has not picked the catalog or PSP vendors yet. Strict adapter interfaces 
 - [ ] Manual flow: submit proof -> admin confirms -> order moves to "Commande confirmée"
 
 ## Notes
-Vendor candidates: catalog SetaLabs/RapidAPI, CJdropshipping, OTCommerce; PSP pawaPay, CinetPay, NotchPay. AI may read links and suggest a quote but never sets a price or buys: a human validates every purchase.
+Vendor candidates: catalog SetaLabs/RapidAPI, CJdropshipping, OTCommerce; PSP pawaPay, CinetPay, NotchPay. Synced merchant prices are indicative: the client price always comes from the pricing engine (A6). AI may read links and suggest a quote but never sets a price or buys: a human validates every purchase.
 
 ## Sources
-- [90-day roadmap & FinOps](https://github.com/lambano-connect/lambano-connect/blob/main/docs/LambanoConnect90DayRoadmapFinOpsPlan.pdf) §3 decision matrices and manual fallback
-- [Designer brief](https://github.com/lambano-connect/lambano-connect/blob/main/docs/Lambano%20Connect%20%E2%80%94%20Brief%20wireframes%20%28designer%20UI%20UX%29.pdf) §5 C3, C6; §6 A5
-- [Business model 2026](https://github.com/lambano-connect/lambano-connect/blob/main/docs/Lambano_Connect_Business_Model_2026.pdf) §9 payments, §14 AI rules
-- [Cahier des charges v1](https://github.com/lambano-connect/lambano-connect/blob/main/docs/Lambano_Connect_Cahier_des_charges_global_Dev_v1.docx) §12/§16 interchangeable payment service
+- [MVP scope](https://github.com/lambano-connect/lambano-connect/blob/main/docs/MVP_SCOPE.md) catalog sync decision
+- [90-day roadmap & FinOps](https://github.com/lambano-connect/lambano-connect/blob/main/docs/roadmap-90-days-finops.md) §3 decision matrices and manual fallback
+- [Designer brief](https://github.com/lambano-connect/lambano-connect/blob/main/docs/designer-brief.md) §5 C3, C6; §6 A5
+- [Business model 2026](https://github.com/lambano-connect/lambano-connect/blob/main/docs/business-model-2026.md) §9 payments, §14 AI rules
+- [Cahier des charges v1 (legacy)](https://github.com/lambano-connect/lambano-connect/blob/main/docs/cahier-des-charges-v1.md) §12/§16 interchangeable payment service

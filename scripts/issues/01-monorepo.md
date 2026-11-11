@@ -18,4 +18,4 @@ Turborepo monorepo locked at the dev sync: `apps/api` (NestJS modular monolith),
 No cross-module imports inside `apps/api` except through module public APIs.
 
 ## Sources
-- [90-day roadmap & FinOps](https://github.com/lambano-connect/lambano-connect/blob/main/docs/LambanoConnect90DayRoadmapFinOpsPlan.pdf) §1 stack, §2 GitHub Projects structure
+- [90-day roadmap & FinOps](https://github.com/lambano-connect/lambano-connect/blob/main/docs/roadmap-90-days-finops.md) §1 stack, §2 GitHub Projects structure

@@ -21,5 +21,5 @@ Where Lambano is legally registered (auto-entreprise, see accountant) and where 
 _(fill in when decided)_
 
 ## Sources
-- [90-day roadmap & FinOps](https://github.com/lambano-connect/lambano-connect/blob/main/docs/LambanoConnect90DayRoadmapFinOpsPlan.pdf) §3.B PSP matrix
-- [Business model 2026](https://github.com/lambano-connect/lambano-connect/blob/main/docs/Lambano_Connect_Business_Model_2026.pdf) §7 processing fee, §9 money flow, §15 legal status
+- [90-day roadmap & FinOps](https://github.com/lambano-connect/lambano-connect/blob/main/docs/roadmap-90-days-finops.md) §3.B PSP matrix
+- [Business model 2026](https://github.com/lambano-connect/lambano-connect/blob/main/docs/business-model-2026.md) §7 processing fee, §9 money flow, §15 legal status

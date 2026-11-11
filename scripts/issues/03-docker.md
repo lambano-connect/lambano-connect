@@ -15,4 +15,4 @@ The API runs on Vercel for Day 1-90, but we promise a ~2-hour migration to a Het
 Keep media on Cloudflare R2 even after migration (zero egress, faster for Gabon 3G).
 
 ## Sources
-- [90-day roadmap & FinOps](https://github.com/lambano-connect/lambano-connect/blob/main/docs/LambanoConnect90DayRoadmapFinOpsPlan.pdf) §5 cloud evolution strategy and 2-hour migration
+- [90-day roadmap & FinOps](https://github.com/lambano-connect/lambano-connect/blob/main/docs/roadmap-90-days-finops.md) §5 cloud evolution strategy and 2-hour migration

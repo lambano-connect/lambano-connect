@@ -20,6 +20,7 @@ Single source of truth for statuses, money and validation used by the API, web a
 - [ ] Money: integer minor units; fixed rate **1 € = 655,957 FCFA**; documented rounding; formatters `12 500 FCFA` and `19,06 €` (fr-FR, narrow no-break space)
 - [ ] Order number format `LAM-YYYY-NNNN` (e.g. LAM-2026-0001)
 - [ ] Zod schemas: Shop request (C3: link or free description, quantity, size, colour, note, reception mode), Send request (C4: category standard/electrical/bulky/document, estimated weight, value, contents, recipient, reception mode)
+- [ ] Catalog schemas: `CatalogProduct` (source marketplace, external ID, URL, title, images, merchant price + currency, variants, estimated weight, category, last synced at) and `Cart`/`CartItem` (catalog product or pasted link, variant, quantity) shared by web and mobile
 - [ ] Reception mode enum: relay point, meeting with a courier (Libreville), home delivery. Prices come from configurable tariffs, not from shared code
 
 ## Acceptance criteria
@@ -28,6 +29,7 @@ Single source of truth for statuses, money and validation used by the API, web a
 - [ ] Shared package imported by api, web and mobile with no duplicated enums
 
 ## Sources
-- [Designer brief](https://github.com/lambano-connect/lambano-connect/blob/main/docs/Lambano%20Connect%20%E2%80%94%20Brief%20wireframes%20%28designer%20UI%20UX%29.pdf) §3 currency format, §5 C3/C4/C9, §7 statuses
-- [Business model 2026](https://github.com/lambano-connect/lambano-connect/blob/main/docs/Lambano_Connect_Business_Model_2026.pdf) §6 fixed rate, §8 customer journey
-- [Cahier des charges v1](https://github.com/lambano-connect/lambano-connect/blob/main/docs/Lambano_Connect_Cahier_des_charges_global_Dev_v1.docx) §22 centralised statuses, §27 no hard-coded rules
+- [MVP scope](https://github.com/lambano-connect/lambano-connect/blob/main/docs/MVP_SCOPE.md) catalog sync, cart
+- [Designer brief](https://github.com/lambano-connect/lambano-connect/blob/main/docs/designer-brief.md) §3 currency format, §5 C3/C4/C9, §7 statuses
+- [Business model 2026](https://github.com/lambano-connect/lambano-connect/blob/main/docs/business-model-2026.md) §6 fixed rate, §8 customer journey
+- [Cahier des charges v1 (legacy)](https://github.com/lambano-connect/lambano-connect/blob/main/docs/cahier-des-charges-v1.md) §22 centralised statuses, §27 no hard-coded rules

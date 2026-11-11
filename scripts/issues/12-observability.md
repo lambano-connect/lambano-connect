@@ -12,6 +12,6 @@ Free tiers: Sentry 5k errors/month, PostHog 1M events/month. Needed to measure t
 - [ ] The quote funnel is visible in PostHog from a preview build
 
 ## Sources
-- [90-day roadmap & FinOps](https://github.com/lambano-connect/lambano-connect/blob/main/docs/LambanoConnect90DayRoadmapFinOpsPlan.pdf) §4 line 11 (PostHog + Sentry)
-- [Business model 2026](https://github.com/lambano-connect/lambano-connect/blob/main/docs/Lambano_Connect_Business_Model_2026.pdf) §15 data protection, §16 phase 1 exit criteria
-- [Cahier des charges v1](https://github.com/lambano-connect/lambano-connect/blob/main/docs/Lambano_Connect_Cahier_des_charges_global_Dev_v1.docx) §18 GDPR
+- [90-day roadmap & FinOps](https://github.com/lambano-connect/lambano-connect/blob/main/docs/roadmap-90-days-finops.md) §4 line 11 (PostHog + Sentry)
+- [Business model 2026](https://github.com/lambano-connect/lambano-connect/blob/main/docs/business-model-2026.md) §15 data protection, §16 phase 1 exit criteria
+- [Cahier des charges v1 (legacy)](https://github.com/lambano-connect/lambano-connect/blob/main/docs/cahier-des-charges-v1.md) §18 GDPR

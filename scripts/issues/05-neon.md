@@ -1,5 +1,5 @@
 ## Context
-Neon Serverless Postgres (free tier: 0.5 GB, 190 compute h) with a branch per GitHub PR. Full-text search via `tsvector` later for catalog.
+Neon Serverless Postgres (free tier: 0.5 GB, 190 compute h) with a branch per GitHub PR. The synced marketplace catalog will use `tsvector` full-text search (Sprint 2), so keep the Postgres extensions and ORM compatible with it.
 
 ## Tasks
 - [ ] Neon project with `main` (prod) and `staging` branches; GitHub integration creating/deleting a branch per PR
@@ -16,5 +16,5 @@ Neon Serverless Postgres (free tier: 0.5 GB, 190 compute h) with a branch per Gi
 Domain tables (tariffs, quotes, orders) come with their stories, not in this ticket.
 
 ## Sources
-- [90-day roadmap & FinOps](https://github.com/lambano-connect/lambano-connect/blob/main/docs/LambanoConnect90DayRoadmapFinOpsPlan.pdf) §1 data layer, §4 line 5 (Neon)
-- [Cahier des charges v1](https://github.com/lambano-connect/lambano-connect/blob/main/docs/Lambano_Connect_Cahier_des_charges_global_Dev_v1.docx) §15 data model, §27 rules (stable IDs, status history, audit)
+- [90-day roadmap & FinOps](https://github.com/lambano-connect/lambano-connect/blob/main/docs/roadmap-90-days-finops.md) §1 data layer, §4 line 5 (Neon)
+- [Cahier des charges v1 (legacy)](https://github.com/lambano-connect/lambano-connect/blob/main/docs/cahier-des-charges-v1.md) §15 data model, §27 rules (stable IDs, status history, audit)

@@ -1,5 +1,5 @@
 ## Decision needed from
-Joseph (PO). **Needed before the end of Sprint 2 (11 Dec)**: blocks C3 auto-fill and catalog browsing in M1.
+Joseph (PO). **Needed before the end of Sprint 2 (11 Dec)**: the MVP Shop syncs products from partner marketplaces (Shein, TikTok Shop, Zara, Amazon), so this blocks the catalog (E1-E10), C3 auto-fill and M1.
 
 ## Options
 | Provider | Sources | Cost | Engineering verdict |
@@ -12,9 +12,12 @@ Joseph (PO). **Needed before the end of Sprint 2 (11 Dec)**: blocks C3 auto-fill
 ## To decide
 - [ ] Provider and plan
 - [ ] Monthly cap accepted (budget 100-150 €/mo for all tools)
+- [ ] First categories/partners to curate and rough product count (drives API call volume)
+- [ ] Terms of use: provider's data may be displayed for resale (scraper-based APIs carry takedown risk; C3 link paste is the fallback)
 
 ## Outcome
 _(fill in when decided)_
 
 ## Sources
-- [90-day roadmap & FinOps](https://github.com/lambano-connect/lambano-connect/blob/main/docs/LambanoConnect90DayRoadmapFinOpsPlan.pdf) §3.A catalog matrix, §4 line 9
+- [MVP scope](https://github.com/lambano-connect/lambano-connect/blob/main/docs/MVP_SCOPE.md) catalog sync, open questions
+- [90-day roadmap & FinOps](https://github.com/lambano-connect/lambano-connect/blob/main/docs/roadmap-90-days-finops.md) §3.A catalog matrix, §4 line 9

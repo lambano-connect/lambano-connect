@@ -16,5 +16,5 @@
 Hobby tier is fine during scaffolding, but **Hobby is non-commercial**: plan Vercel Pro (~18,50 €/mo) before the pilot (Month 3). Watch function timeouts (10-60 s).
 
 ## Sources
-- [90-day roadmap & FinOps](https://github.com/lambano-connect/lambano-connect/blob/main/docs/LambanoConnect90DayRoadmapFinOpsPlan.pdf) §1 stack, §4 line 3 (Vercel), §5 migration triggers
-- [Cahier des charges v1](https://github.com/lambano-connect/lambano-connect/blob/main/docs/Lambano_Connect_Cahier_des_charges_global_Dev_v1.docx) §16 distinct dev/staging/prod environments
+- [90-day roadmap & FinOps](https://github.com/lambano-connect/lambano-connect/blob/main/docs/roadmap-90-days-finops.md) §1 stack, §4 line 3 (Vercel), §5 migration triggers
+- [Cahier des charges v1 (legacy)](https://github.com/lambano-connect/lambano-connect/blob/main/docs/cahier-des-charges-v1.md) §16 distinct dev/staging/prod environments
