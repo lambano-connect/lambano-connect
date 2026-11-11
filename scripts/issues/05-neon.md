@@ -1,20 +1,20 @@
-## Context
-Neon Serverless Postgres (free tier: 0.5 GB, 190 compute h) with a branch per GitHub PR. The synced marketplace catalog will use `tsvector` full-text search (Sprint 2), so keep the Postgres extensions and ORM compatible with it.
+## Contexte
+Neon Serverless Postgres (offre gratuite : 0,5 Go, 190 h de calcul) avec une branche par PR GitHub. Le catalogue synchronisé utilisera la recherche plein texte `tsvector` au Sprint 2 : garder les extensions Postgres et l'ORM compatibles.
 
-## Tasks
-- [ ] Neon project with `main` (prod) and `staging` branches; GitHub integration creating/deleting a branch per PR
-- [ ] Pick Drizzle or Prisma and record the choice in `docs/adr/0001-orm.md` (criteria: serverless cold starts, migrations in CI, Better-Auth adapter support)
-- [ ] First migration: Better-Auth tables + `audit_log` (actor, action, entity type/id, before/after, timestamp)
-- [ ] Conventions written in the ADR: stable unique IDs for business objects, money as integer minor units + currency code, UTC timestamps, status changes stored in history tables
+## Tâches
+- [ ] Projet Neon avec branches `main` (prod) et `staging` ; intégration GitHub créant/supprimant une branche par PR
+- [ ] Choisir Drizzle ou Prisma et documenter le choix dans `docs/adr/0001-orm.md` (critères : démarrages à froid serverless, migrations en CI, adaptateur Better-Auth)
+- [ ] Première migration : tables Better-Auth + `audit_log` (acteur, action, type/id d'entité, avant/après, horodatage)
+- [ ] Conventions inscrites dans l'ADR : identifiants uniques et stables pour les objets métier, montants monétaires en entiers (unités mineures) + code devise, horodatages UTC, historisation des changements de statut
 
-## Acceptance criteria
-- [ ] `migrate` runs in CI against the PR branch and is idempotent
-- [ ] A PR gets its own DB branch and it is deleted when the PR closes
-- [ ] ADR merged
+## Critères d'acceptation
+- [ ] `migrate` s'exécute en CI sur la branche de la PR et est idempotent
+- [ ] Chaque PR reçoit sa propre branche de base de données, supprimée à la fermeture de la PR
+- [ ] ADR fusionné
 
 ## Notes
-Domain tables (tariffs, quotes, orders) come with their stories, not in this ticket.
+Les tables métier (tarifs, catalogue, devis, commandes) viendront avec leurs stories respectives, pas dans ce ticket.
 
 ## Sources
-- [90-day roadmap & FinOps](https://github.com/lambano-connect/lambano-connect/blob/main/docs/roadmap-90-days-finops.md) §1 data layer, §4 line 5 (Neon)
-- [Cahier des charges v1 (legacy)](https://github.com/lambano-connect/lambano-connect/blob/main/docs/cahier-des-charges-v1.md) §15 data model, §27 rules (stable IDs, status history, audit)
+- [Feuille de route 90 jours & FinOps](https://github.com/lambano-connect/lambano-connect/blob/main/docs/roadmap-90-days-finops.md) §1 couche données, §4 ligne 5 (Neon)
+- [Cahier des charges v1 (historique)](https://github.com/lambano-connect/lambano-connect/blob/main/docs/cahier-des-charges-v1.md) §15 modèle de données, §27 règles (IDs stables, historique de statuts, audit)

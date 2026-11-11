@@ -1,18 +1,18 @@
-## Decision needed from
+## Décision attendue de
 Joseph (PO).
 
-## Items
-- [ ] **Domain** (e.g. `lambanoconnect.com`, ~12 €/yr via Cloudflare Registrar or Namecheap). Needed for `api.<domain>`, Vercel production and email sending (Resend SPF/DKIM)
-- [ ] **Trade name check**: business model says to verify "Lambano Connect" with the accountant before going live
-- [ ] **Google Play developer account** (23 € one-time, Month 2) under Lambano's name, devs invited as users
-- [ ] Who owns the accounts (use a shared Lambano email, not personal ones)
+## Points à trancher
+- [ ] **Nom de domaine** (ex. `lambanoconnect.com`, ~12 €/an via Cloudflare Registrar ou Namecheap). Nécessaire pour `api.<domaine>`, la production Vercel et l'envoi d'e-mails (SPF/DKIM Resend)
+- [ ] **Vérification du nom commercial** : le business model prévoit de vérifier « Lambano Connect » avec le comptable avant la mise en ligne
+- [ ] **Compte développeur Google Play** (23 € une seule fois, Mois 2) au nom de Lambano, en invitant les développeurs comme utilisateurs
+- [ ] Propriétaire des comptes : utiliser une adresse e-mail partagée Lambano et non des adresses personnelles
 
 ## Notes
-iOS users use the web PWA; Apple developer account (99 €/yr) only if a native iOS listing is wanted later.
+Les utilisateurs iOS passent par la PWA web à 0 € ; le compte Apple Developer (99 €/an) ne sera utile que si une fiche App Store iOS native est souhaitée plus tard.
 
-## Outcome
-_(fill in when decided)_
+## Décision retenue
+_(à compléter une fois tranché)_
 
 ## Sources
-- [90-day roadmap & FinOps](https://github.com/lambano-connect/lambano-connect/blob/main/docs/roadmap-90-days-finops.md) §4 lines 1 and 4, Apple note
-- [Business model 2026](https://github.com/lambano-connect/lambano-connect/blob/main/docs/business-model-2026.md) §15 trade name
+- [Feuille de route 90 jours & FinOps](https://github.com/lambano-connect/lambano-connect/blob/main/docs/roadmap-90-days-finops.md) §4 lignes 1 et 4, note Apple
+- [Business model 2026](https://github.com/lambano-connect/lambano-connect/blob/main/docs/business-model-2026.md) §15 nom commercial

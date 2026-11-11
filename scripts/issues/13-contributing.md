@@ -1,18 +1,18 @@
-## Context
-Two part-time devs plus the PM: conventions must be short and written down.
+## Contexte
+Deux développeurs à temps partiel plus le PM : les conventions doivent être courtes, claires et écrites.
 
-## Tasks
-- [ ] `CONTRIBUTING.md`: branch naming (`feat/C6-psp-adapter`, `fix/...`, `chore/...`), squash merge, "Closes #N", PR template, Definition of Done
-- [ ] Team rules from the spec: no hard-coded business rules (tariffs, commissions, statuses, categories are configurable), permissions checked server-side, status changes stored in history, sensitive actions in `audit_log`
-- [ ] Language: code and commits in English; UI copy in French with tutoiement
-- [ ] `docs/adr/` with template + index (first ADRs: ORM, auth method)
-- [ ] `.env.example` for every app, no real secrets
-- [ ] Link to `docs/PROJECT_SETUP.md` for sprints and board usage
+## Tâches
+- [ ] `CONTRIBUTING.md` (en français) : nommage des branches (`feat/C6-psp-adapter`, `fix/...`, `chore/...`), squash merge, `Closes #N`, modèle de PR, Definition of Done
+- [ ] Règles d'équipe issues du cahier des charges : aucune règle commerciale codée en dur (tarifs, commissions, statuts, catégories sont configurables), permissions vérifiées côté serveur, changements de statut historisés, actions sensibles tracées dans `audit_log`
+- [ ] Langues : documentation, tickets, PR et interface utilisateur en français (tutoiement dans l'UI) ; identifiants de code en anglais
+- [ ] Dossier `docs/adr/` avec modèle + index (premiers ADR : choix de l'ORM, mode d'authentification)
+- [ ] `.env.example` pour chaque application, aucun secret réel commité
+- [ ] Lien vers `docs/PROJECT_SETUP.md` et `docs/MVP_SCOPE.md`
 
-## Acceptance criteria
-- [ ] A new dev can go from clone to running all three apps by following the docs only
+## Critères d'acceptation
+- [ ] Un nouveau développeur peut cloner le dépôt et lancer les trois applications en suivant uniquement la documentation
 
 ## Sources
 - [PROJECT_SETUP](https://github.com/lambano-connect/lambano-connect/blob/main/docs/PROJECT_SETUP.md) §5 conventions
-- [Cahier des charges v1 (legacy)](https://github.com/lambano-connect/lambano-connect/blob/main/docs/cahier-des-charges-v1.md) §27 rules for the dev team
-- [Designer brief](https://github.com/lambano-connect/lambano-connect/blob/main/docs/designer-brief.md) §3 language and tone
+- [Cahier des charges v1 (historique)](https://github.com/lambano-connect/lambano-connect/blob/main/docs/cahier-des-charges-v1.md) §27 règles pour l'équipe de développement
+- [Brief designer UI/UX](https://github.com/lambano-connect/lambano-connect/blob/main/docs/designer-brief.md) §3 langue et ton

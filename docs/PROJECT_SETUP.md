@@ -1,70 +1,72 @@
-# GitHub Projects setup - Lambano Connect
+# Configuration GitHub Projects — Lambano Connect
 
-## 0. Scripted setup
-Sections 1, 2 and 5 plus the labels, milestones and Sprint 1 issues are scripted. All scripts are safe to rerun.
+## 0. Configuration automatisée par scripts
+Les sections 1, 2 et 5 ainsi que les labels, les jalons (milestones) et les tickets du Sprint 1 sont automatisés par scripts. Tous les scripts sont idempotents (peuvent être relancés sans créer de doublons).
 ```bash
 gh auth refresh -s project
 export ORG=lambano-connect REPO=lambano-connect
-./scripts/setup-project.sh                  # project, custom fields, link to repo -> prints PROJECT number
-./scripts/repo-settings.sh                  # squash only, auto-delete branches, protect main
-PROJECT=<number> ./scripts/bootstrap.sh     # labels, milestones (with due dates), Sprint 1 issues
+./scripts/setup-project.sh                  # crée le projet, les champs personnalisés et le lie au dépôt -> affiche le numéro PROJECT
+./scripts/repo-settings.sh                  # squash merge uniquement, suppression auto des branches, protection de main
+PROJECT=<numéro> ./scripts/bootstrap.sh     # labels, jalons (avec dates d'échéance), tickets du Sprint 1
+UPDATE=1 PROJECT=<numéro> ./scripts/bootstrap.sh  # met à jour les titres et descriptions des tickets existants
 ```
-Still manual in the UI: team/Joseph access (§1), views (§3), workflows (§4).
-Branch protection on a private repo needs the GitHub Team plan.
+À faire manuellement dans l'interface GitHub : accès de l'équipe et de Joseph (§1), vues (§3), workflows (§4).
+La protection de la branche `main` sur un dépôt privé nécessite l'offre GitHub Team (ou de passer le dépôt en public).
 
-## 1. Create the project
-Org `lambano-connect` > Projects > New project > Board. Name it **Lambano Connect - MVP**. Note its number for `bootstrap.sh`.
-Set repo access so the whole team can write and Joseph can read.
+## 1. Créer le projet
+Organisation `lambano-connect` > Projects > New project > Board. Le nommer **Lambano Connect - MVP**. Noter son numéro pour `bootstrap.sh`.
+Configurer les accès au dépôt pour que toute l'équipe ait les droits d'écriture (`write`) et que Joseph ait les droits de lecture (`read`).
 
-## 2. Custom fields
-| Field | Type | Values |
+## 2. Champs personnalisés
+| Champ | Type | Valeurs |
 |---|---|---|
-| Status | Single select | Backlog, Ready, In progress, In review, Done |
-| Sprint | Iteration | 2-week iterations, start Monday of the first sprint, 6 iterations |
-| Estimate | Number | 1, 2, 3, 5, 8 (1 point = about half a day of focused work) |
-| Area | Single select | api, web, mobile, shared, infra |
-| Screen ID | Text | E1..E10, C1..C15, A1..A8, O1 |
-| Priority | Single select | Must, Should, Could |
-| Milestone | built in | M1, M2, M3 |
+| Status | Sélection unique | Backlog, Ready, In progress, In review, Done |
+| Sprint | Itération | Itérations de 2 semaines, début le lundi du premier sprint, 6 itérations |
+| Estimate | Nombre | 1, 2, 3, 5, 8 (1 point = environ une demi-journée de travail concentré) |
+| Area | Sélection unique | api, web, mobile, shared, infra |
+| Screen ID | Texte | E1..E10, C1..C15, A1..A8, O1 |
+| Priority | Sélection unique | Must, Should, Could |
+| Milestone | intégré | M1, M2, M3 |
 
-Rule: nothing enters a sprint without acceptance criteria and an estimate of 5 or less. Split anything bigger.
+**Règle :** rien n'entre dans un sprint sans critères d'acceptation et une estimation inférieure ou égale à 5. Découper tout ticket plus gros.
 
-## 3. Views
-1. **Board - current sprint**: filter `sprint:@current`, group by Status.
-2. **Backlog**: table, filter `status:Backlog`, sort by Priority then Screen ID.
-3. **Roadmap**: Roadmap layout, group by Milestone, date field = Sprint. This is the view Joseph gets.
-4. **By person**: table grouped by Assignee, filter `sprint:@current`.
-5. **PO decisions**: filter `label:"type: decision"`. Review it with Joseph every sprint.
+## 3. Vues
+1. **Board - current sprint** : filtre `sprint:@current`, grouper par `Status`.
+2. **Backlog** : tableau, filtre `status:Backlog`, trier par `Priority` puis `Screen ID`.
+3. **Roadmap** : disposition Roadmap, grouper par `Milestone`, champ de date = `Sprint`. C'est la vue partagée avec Joseph.
+4. **By person** : tableau groupé par `Assignee`, filtre `sprint:@current`.
+5. **PO decisions** : filtre `label:"type: decision"`. À passer en revue avec Joseph à chaque sprint.
 
-## 4. Built-in workflows (Project settings > Workflows)
-- Item added to project -> Status = Backlog
-- Pull request merged -> Status = Done
-- Item closed -> Status = Done
-- Item reopened -> Status = In progress
-- Auto-add: issues from the repo with no filter
+## 4. Workflows intégrés (Project settings > Workflows)
+- Élément ajouté au projet -> `Status = Backlog`
+- Pull request fusionnée -> `Status = Done`
+- Élément fermé -> `Status = Done`
+- Élément rouvert -> `Status = In progress`
+- Ajout automatique (Auto-add) : issues du dépôt sans filtre
 
-## 5. Repo settings
-- Protect `main`: PR required, 1 approval, status checks required, no force push.
-- Squash merge only, auto-delete merged branches.
-- Branch naming: `feat/C6-psp-adapter`, `fix/...`, `chore/...`.
-- Issues are closed through PRs ("Closes #12").
+## 5. Paramètres du dépôt
+- Protéger `main` : PR obligatoire, 1 approbation, vérifications de statut CI obligatoires, pas de `force push`.
+- Squash merge uniquement, suppression automatique des branches fusionnées.
+- Nommage des branches : `feat/C6-psp-adapter`, `fix/...`, `chore/...`.
+- Les issues sont fermées via les PR (`Closes #12`).
 
-## 6. Capacity (adjust after Sprint 1)
-Devs work roughly 2-3 h/day. Plan about 8-10 points per dev per sprint to start and measure the real velocity at the Sprint 1 retro. Keep about 20% for review, bugs and unplanned work, since you also carry devops and PM.
+## 6. Capacité (à ajuster après le Sprint 1)
+Les développeurs travaillent environ 2 à 3 h/jour. Planifier environ 8 à 10 points par développeur et par sprint au départ, puis mesurer la vélocité réelle lors de la rétrospective du Sprint 1. Garder environ 20 % de marge pour les revues de code, les bugs et l'imprévu, d'autant que le PM assure aussi le DevOps et la gestion de projet.
 
-## 7. Cadence per 2-week sprint
-- Day 1: planning, 45 min (Joseph joins for the first 15 min to confirm priorities)
-- Mid-sprint: 15 min sync, optional
-- Async updates in the issue or a team channel otherwise; no daily standup
-- Last day: demo to Joseph (30 min), then retro (20 min)
+## 7. Cadence par sprint de 2 semaines
+- **Jour 1 :** planification, 45 min (Joseph participe aux 15 premières minutes pour confirmer les priorités)
+- **Mi-sprint :** point de synchro de 15 min, facultatif
+- **Le reste du temps :** mises à jour asynchrones dans le ticket ou sur le canal d'équipe ; pas de daily standup quotidien
+- **Dernier jour :** démo à Joseph (30 min), puis rétrospective (20 min)
 
-## 8. Roadmap by sprint (proposal)
-| Sprint | Dates (approx.) | Goal |
+## 8. Feuille de route par sprint (proposition)
+| Sprint | Dates (approx.) | Objectif |
 |---|---|---|
-| 1 | Nov 16-27 | Foundation: monorepo, CI, auth, R2, skeletons, interfaces |
-| 2 | Nov 30-Dec 11 | Catalog + pricing engine (A6), URL parse (C3), quote (C4-C5) -> **M1** |
-| 3 | Dec 14-25 | Cart/quote sync (Upstash), manual payment fallback (C6, A5), PSP adapter |
-| 4 | Dec 28-Jan 8 | Order tracking, 10-state machine (C8-C9), operator O1 -> **M2** |
-| 5 | Jan 11-22 | Admin views (A1-A8), notifications, 3G audit |
-| 6 | Jan 25-Feb 5 | Pilot with real orders, fixes, buffer -> **M3** |
-Adjust the dates to the actual start. If the team starts later, the pilot slides by the same amount; cut Could items first.
+| **1** | 16–27 nov. | Fondations : monorepo, CI, auth, R2, squelettes d'apps, interfaces |
+| **2** | 30 nov.–11 déc. | Catalogue synchronisé (E1–E10) + moteur de tarification (A6), analyse d'URL (C3), devis (C4–C5) -> **M1** |
+| **3** | 14–25 déc. | Synchro panier/devis (Upstash), paiement manuel de secours (C6, A5), adaptateur PSP |
+| **4** | 28 déc.–8 janv. | Suivi de commande, machine à 10 états (C8–C9), vue opérateur O1 -> **M2** |
+| **5** | 11–22 janv. | Vues Admin (A1–A8), notifications, audit de performance 3G |
+| **6** | 25 janv.–5 fév. | Pilote avec commandes réelles, correctifs, tampon -> **M3** |
+
+Ajuster les dates à la date réelle de démarrage. Si l'équipe démarre plus tard, le pilote décale d'autant ; couper les éléments `Could` en premier.

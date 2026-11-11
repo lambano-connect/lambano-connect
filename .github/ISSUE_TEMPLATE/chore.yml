@@ -1,19 +1,19 @@
-name: Chore / tech task
-description: Infra, tooling, refactoring or docs work with no direct user-facing change
+name: Tâche technique (Chore)
+description: Infrastructure, outillage, refactoring ou documentation sans changement fonctionnel direct
 title: "[Chore] "
 labels: ["type: chore"]
 body:
   - type: textarea
     id: what
     attributes:
-      label: What and why
+      label: Quoi et pourquoi
     validations:
       required: true
   - type: textarea
     id: done
     attributes:
-      label: Definition of done
-      description: Checklist a reviewer can verify
+      label: Critères de complétion (Definition of done)
+      description: Liste de contrôle vérifiable lors de la revue
       value: |
         - [ ] 
         - [ ] 
@@ -22,7 +22,7 @@ body:
   - type: dropdown
     id: area
     attributes:
-      label: Area
+      label: Périmètre (Area)
       multiple: true
       options: [api, web, mobile, shared, infra]
     validations:

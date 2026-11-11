@@ -1,23 +1,23 @@
-## Context
-Better-Auth self-hosted in our API, backed by Neon. One session table shared by web (HTTP-only cookie) and Expo (Bearer token in SecureStore), so a user can switch devices mid-purchase.
+## Contexte
+Better-Auth auto-hébergé dans notre API et adossé à Neon. Une table de sessions unique est partagée entre le web (cookie HTTP-only) et Expo (jeton Bearer dans SecureStore), afin qu'un utilisateur puisse changer d'appareil en cours d'achat.
 
-## Tasks
-- [ ] Sign-up/login by **phone or email** + password; "Mot de passe oublié" flow; acceptance of CGV recorded at sign-up (C1)
-- [ ] Roles: `client`, `operator_fr`, `operator_ga`, `admin` (brief has separate France and Gabon operators; one O1 screen with limited rights)
-- [ ] NestJS guard enforcing roles **server-side** on every route
-- [ ] Rate limiting / brute-force protection on auth endpoints (Upstash)
-- [ ] Log login, role changes and password resets to `audit_log`
-- [ ] Record the decision in an ADR: SMS OTP vs password (SMS has a per-message cost not in the FinOps budget)
+## Tâches
+- [ ] Inscription/connexion par **téléphone ou e-mail** + mot de passe ; parcours « Mot de passe oublié » ; acceptation des CGV enregistrée à l'inscription (C1)
+- [ ] Rôles : `client`, `operator_fr`, `operator_ga`, `admin` (le brief distingue l'opérateur France et l'opérateur Gabon ; une seule vue O1 avec droits limités)
+- [ ] Garde NestJS vérifiant les rôles **côté serveur** sur chaque route
+- [ ] Limitation de débit (rate limiting) / protection force brute sur les routes d'authentification (Upstash)
+- [ ] Journaliser les connexions, changements de rôle et réinitialisations de mot de passe dans `audit_log`
+- [ ] Documenter la décision dans un ADR : code SMS OTP vs mot de passe (le SMS a un coût par message non prévu au budget FinOps)
 
-## Acceptance criteria
-- [ ] The same account logs in on web and mobile; logging out on one revokes that session only
-- [ ] A `client` token gets 403 on an admin route (tested)
-- [ ] 10 failed logins in a row are throttled
+## Critères d'acceptation
+- [ ] Le même compte se connecte sur le web et sur mobile ; la déconnexion sur l'un ne révoque que cette session
+- [ ] Un jeton `client` reçoit une erreur 403 sur une route admin (testé automatiquement)
+- [ ] 10 échecs de connexion consécutifs sont bloqués temporairement
 
 ## Notes
-Login method (phone + SMS code vs email) is listed in the brief as "to decide with the developers".
+Le mode de connexion (téléphone + code SMS vs e-mail) fait partie des points à trancher avec les développeurs dans le brief (§12.3).
 
 ## Sources
-- [90-day roadmap & FinOps](https://github.com/lambano-connect/lambano-connect/blob/main/docs/roadmap-90-days-finops.md) §1 auth + cross-platform sync
-- [Designer brief](https://github.com/lambano-connect/lambano-connect/blob/main/docs/designer-brief.md) §3 users, §5 C1, §12.3
-- [Cahier des charges v1 (legacy)](https://github.com/lambano-connect/lambano-connect/blob/main/docs/cahier-des-charges-v1.md) §4 roles, §18 security
+- [Feuille de route 90 jours & FinOps](https://github.com/lambano-connect/lambano-connect/blob/main/docs/roadmap-90-days-finops.md) §1 auth + synchro multi-plateformes
+- [Brief designer UI/UX](https://github.com/lambano-connect/lambano-connect/blob/main/docs/designer-brief.md) §3 utilisateurs, §5 C1, §12.3
+- [Cahier des charges v1 (historique)](https://github.com/lambano-connect/lambano-connect/blob/main/docs/cahier-des-charges-v1.md) §4 rôles, §18 sécurité

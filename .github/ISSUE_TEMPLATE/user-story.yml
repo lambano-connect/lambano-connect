@@ -1,25 +1,25 @@
-name: User story / feature
-description: A vertical slice of work that can be demoed
+name: User story / fonctionnalité
+description: Une tranche verticale de fonctionnalité démontrable en fin de sprint
 title: "[Story] "
 labels: ["type: story"]
 body:
   - type: input
     id: screen
     attributes:
-      label: Screen / spec ID
-      description: e.g. C3, C6, A5, O1 (from the cahier des charges / wireframes)
+      label: ID d'écran / spécification
+      description: ex. E1, C3, C6, A5, O1 (issus du brief wireframes / MVP_SCOPE)
   - type: textarea
     id: story
     attributes:
-      label: Story
-      description: As a <who>, I want <what>, so that <why>
+      label: Récit utilisateur (User story)
+      description: En tant que <qui>, je veux <quoi>, afin de <pourquoi>
     validations:
       required: true
   - type: textarea
     id: ac
     attributes:
-      label: Acceptance criteria
-      description: Checklist a reviewer can verify
+      label: Critères d'acceptation
+      description: Liste de contrôle vérifiable lors de la revue
       value: |
         - [ ] 
         - [ ] 
@@ -28,7 +28,7 @@ body:
   - type: dropdown
     id: area
     attributes:
-      label: Area
+      label: Périmètre (Area)
       multiple: true
       options: [api, web, mobile, shared, infra]
     validations:
@@ -36,4 +36,4 @@ body:
   - type: textarea
     id: notes
     attributes:
-      label: Notes / dependencies / out of scope
+      label: Notes / dépendances / hors périmètre

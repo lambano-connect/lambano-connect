@@ -1,20 +1,20 @@
-## Context
-`apps/web` (Next.js) and `apps/api` (NestJS as serverless functions) deploy to Vercel with zero-config CI/CD and one preview per PR.
+## Contexte
+`apps/web` (Next.js) et `apps/api` (NestJS en fonctions serverless) sont déployés sur Vercel avec CI/CD sans configuration et un environnement de prévisualisation (preview) par PR.
 
-## Tasks
-- [ ] Two Vercel projects with root directories `apps/web` and `apps/api`; skip builds when the app is unaffected (`turbo-ignore`)
-- [ ] Three environments: development, preview/staging, production; env vars documented in `.env.example`
-- [ ] Preview deployments point at the PR's Neon branch
-- [ ] Web previews call the matching API preview (not production)
+## Tâches
+- [ ] Deux projets Vercel avec répertoires racines `apps/web` et `apps/api` ; ignorer les builds quand l'application n'est pas impactée (`turbo-ignore`)
+- [ ] Trois environnements : développement, preview/staging, production ; variables d'environnement documentées dans `.env.example`
+- [ ] Les déploiements de preview pointent vers la branche Neon de la PR
+- [ ] Les previews web appellent la preview API correspondante (et non la production)
 
-## Acceptance criteria
-- [ ] Opening a PR posts web + API preview URLs
-- [ ] `/health` on the API preview returns OK and reports the DB branch in use
-- [ ] Production deploys only from `main`
+## Critères d'acceptation
+- [ ] L'ouverture d'une PR publie les URL de preview web et API
+- [ ] `/health` sur la preview API répond OK et indique la branche de base de données utilisée
+- [ ] La production est déployée uniquement depuis `main`
 
 ## Notes
-Hobby tier is fine during scaffolding, but **Hobby is non-commercial**: plan Vercel Pro (~18,50 €/mo) before the pilot (Month 3). Watch function timeouts (10-60 s).
+L'offre Hobby suffit pendant l'échafaudage, mais **Hobby interdit un usage commercial** : prévoir le passage à Vercel Pro (~18,50 €/mois) avant le pilote (Mois 3). Surveiller les délais d'exécution des fonctions (10–60 s).
 
 ## Sources
-- [90-day roadmap & FinOps](https://github.com/lambano-connect/lambano-connect/blob/main/docs/roadmap-90-days-finops.md) §1 stack, §4 line 3 (Vercel), §5 migration triggers
-- [Cahier des charges v1 (legacy)](https://github.com/lambano-connect/lambano-connect/blob/main/docs/cahier-des-charges-v1.md) §16 distinct dev/staging/prod environments
+- [Feuille de route 90 jours & FinOps](https://github.com/lambano-connect/lambano-connect/blob/main/docs/roadmap-90-days-finops.md) §1 pile technique, §4 ligne 3 (Vercel), §5 déclencheurs de migration
+- [Cahier des charges v1 (historique)](https://github.com/lambano-connect/lambano-connect/blob/main/docs/cahier-des-charges-v1.md) §16 environnements distincts dev/staging/prod

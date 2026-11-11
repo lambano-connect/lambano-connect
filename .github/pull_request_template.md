@@ -1,12 +1,12 @@
-## What & why
+## Quoi & pourquoi
 Closes #
 
-## How to test
+## Comment tester
 -
 
-## Checklist
-- [ ] Acceptance criteria of the linked issue are met
-- [ ] Lint, typecheck and tests pass
-- [ ] Shared types/schemas updated in `packages/shared` if the API contract changed
-- [ ] No secrets committed; `.env.example` updated if needed
-- [ ] Screenshots / screen recording attached for UI changes (360px Android for mobile)
+## Liste de contrôle (Checklist)
+- [ ] Les critères d'acceptation du ticket lié sont remplis
+- [ ] Lint, typecheck et tests passent
+- [ ] Les types et schémas partagés sont mis à jour dans `packages/shared` si le contrat d'API a changé
+- [ ] Aucun secret commité ; `.env.example` mis à jour si nécessaire
+- [ ] Captures d'écran / enregistrement vidéo joints pour les changements d'interface (Android 360 px pour le mobile)

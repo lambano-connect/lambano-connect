@@ -1,21 +1,21 @@
-## Context
-Turborepo monorepo locked at the dev sync: `apps/api` (NestJS modular monolith), `apps/web` (Next.js App Router), `apps/mobile` (Expo / EAS), `packages/shared`. The API must keep strict domain boundaries so modules can be extracted to Docker/Hetzner later.
+## Contexte
+Monorepo Turborepo validé lors de la synchro développeurs : `apps/api` (monolithe modulaire NestJS), `apps/web` (Next.js App Router), `apps/mobile` (Expo / EAS), `packages/shared`. L'API doit maintenir des frontières de domaine strictes afin que les modules puissent être extraits vers Docker/Hetzner ultérieurement.
 
-## Tasks
-- [ ] Workspaces + package manager (record choice in the README), Turborepo pipelines for `lint`, `typecheck`, `test`, `build`
-- [ ] Base `tsconfig` with project references; `packages/shared` consumable from all three apps
-- [ ] ESLint + Prettier shared config
-- [ ] Single React version across web and mobile (Expo SDK dictates the version; pin Next.js to match)
-- [ ] NestJS skeleton with empty domain modules: `auth`, `catalog`, `pricing`, `orders`, `payments`, `logistics`, `notifications`, `admin`
-- [ ] Validate Metro/Expo resolves `packages/shared` inside the monorepo (Helena)
+## Tâches
+- [ ] Workspaces + gestionnaire de paquets (documenter le choix dans le README), pipelines Turborepo pour `lint`, `typecheck`, `test`, `build`
+- [ ] `tsconfig` de base avec références de projets ; `packages/shared` consommable par les trois applications
+- [ ] Configuration partagée ESLint + Prettier
+- [ ] Version unique de React entre le web et le mobile (le SDK Expo dicte la version ; épingler Next.js en conséquence)
+- [ ] Squelette NestJS avec modules métier vides : `auth`, `catalog`, `pricing`, `orders`, `payments`, `logistics`, `notifications`, `admin`
+- [ ] Valider que Metro/Expo résout correctement `packages/shared` dans le monorepo (Helena)
 
-## Acceptance criteria
-- [ ] `turbo run lint typecheck test build` passes from a clean clone
-- [ ] Expo dev build on an Android device imports a constant from `packages/shared`
-- [ ] Next.js and NestJS both import the same constant from `packages/shared`
+## Critères d'acceptation
+- [ ] `turbo run lint typecheck test build` passe depuis un clone propre
+- [ ] Un build de dev Expo sur appareil Android importe une constante depuis `packages/shared`
+- [ ] Next.js et NestJS importent tous deux cette même constante depuis `packages/shared`
 
 ## Notes
-No cross-module imports inside `apps/api` except through module public APIs.
+Aucun import inter-modules dans `apps/api` en dehors des API publiques de chaque module.
 
 ## Sources
-- [90-day roadmap & FinOps](https://github.com/lambano-connect/lambano-connect/blob/main/docs/roadmap-90-days-finops.md) §1 stack, §2 GitHub Projects structure
+- [Feuille de route 90 jours & FinOps](https://github.com/lambano-connect/lambano-connect/blob/main/docs/roadmap-90-days-finops.md) §1 pile technique, §2 structure GitHub Projects

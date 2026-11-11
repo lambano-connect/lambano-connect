@@ -1,30 +1,30 @@
-name: Decision needed
-description: Something blocked on the PO or an external party
-title: "DECISION: "
+name: Décision requise
+description: Point bloqué en attente d'une décision du PO ou d'un tiers externe
+title: "DÉCISION : "
 labels: ["type: decision"]
 body:
   - type: input
     id: owner
     attributes:
-      label: Who decides
-      description: e.g. PO (Joseph), vendor, legal
+      label: Décideur
+      description: ex. PO (Joseph), fournisseur, comptable / juridique
     validations:
       required: true
   - type: textarea
     id: question
     attributes:
-      label: Question and options
-      description: What needs deciding, the options, and the team's recommendation
+      label: Question et options
+      description: Ce qui doit être tranché, les options comparées et la recommandation de l'équipe
     validations:
       required: true
   - type: input
     id: deadline
     attributes:
-      label: Needed by
-      description: Sprint or date, and what it blocks
+      label: Échéance souhaitée
+      description: Sprint ou date, et ce que cela bloque
     validations:
       required: true
   - type: textarea
     id: outcome
     attributes:
-      label: Decision (fill in when made)
+      label: Décision retenue (à remplir une fois tranchée)

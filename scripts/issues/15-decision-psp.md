@@ -1,25 +1,25 @@
-## Decision needed from
-Joseph (PO). Start KYB now: **onboarding takes 2-4 weeks**. The manual Airtel Money / MobiCash fallback (C6 + A5) ships anyway, so this is not blocking Day 1.
+## Décision attendue de
+Joseph (PO). Démarrer le dossier KYB dès maintenant : **l'onboarding prend 2 à 4 semaines**. Le mode de paiement manuel Airtel Money / MobiCash (C6 + A5) est livré dans tous les cas, donc ce point ne bloque pas le Jour 1.
 
-## Options
-| PSP | Coverage | Fees | Notes |
+## Options comparées
+| PSP | Couverture | Frais | Notes |
 |---|---|---|---|
-| pawaPay | Gabon Airtel + Moov/MobiCash, Senegal Wave/Orange/Free, 18 countries | ~2,2-3,2 % | Direct telco, EUR/USD settlement (removes the BGFIBank prepaid-card workaround), strict KYB |
-| CinetPay | CEMAC + UEMOA + cards | ~2,5-3,5 % | Easiest onboarding for African-registered entities, hosted checkout |
-| NotchPay | Cameroon, CEMAC/UEMOA | ~2-3 % | Best DX; verify Gabon MobiCash (+241) USSD push in production first |
+| **pawaPay** | Gabon Airtel + Moov/MobiCash, Sénégal Wave/Orange/Free, 18 pays | ~2,2–3,2 % | API télécom directe, règlement en EUR/USD (élimine le circuit fragile de carte prépayée BGFIBank), KYB strict (2–4 sem.) |
+| **CinetPay** | CEMAC + UEMOA + cartes | ~2,5–3,5 % | Onboarding le plus simple pour une entité enregistrée en Afrique, page de paiement hébergée |
+| **NotchPay** | Cameroun, CEMAC/UEMOA | ~2–3 % | Meilleure expérience développeur ; vérifier au préalable la stabilité du push USSD MobiCash Gabon (+241) en production |
 
-Client pays a 2 % processing fee (min 500 FCFA) to cover Mobile Money costs; it is not margin.
+Le client paie 2 % de frais de traitement (minimum 500 FCFA) pour couvrir les frais Mobile Money ; ce n'est pas de la marge.
 
-## Criteria
-Where Lambano is legally registered (auto-entreprise, see accountant) and where the bank account is (BGFIBank Gabon today).
+## Critères de choix
+Pays d'immatriculation légale de Lambano (auto-entreprise : plafonds de CA et achats pour compte de tiers à vérifier avec le comptable) et domiciliation du compte bancaire (BGFIBank au Gabon aujourd'hui).
 
-## To decide
-- [ ] PSP chosen
-- [ ] KYB documents submitted (date)
+## Points à trancher
+- [ ] PSP retenu
+- [ ] Dossier KYB soumis (date)
 
-## Outcome
-_(fill in when decided)_
+## Décision retenue
+_(à compléter une fois tranché)_
 
 ## Sources
-- [90-day roadmap & FinOps](https://github.com/lambano-connect/lambano-connect/blob/main/docs/roadmap-90-days-finops.md) §3.B PSP matrix
-- [Business model 2026](https://github.com/lambano-connect/lambano-connect/blob/main/docs/business-model-2026.md) §7 processing fee, §9 money flow, §15 legal status
+- [Feuille de route 90 jours & FinOps](https://github.com/lambano-connect/lambano-connect/blob/main/docs/roadmap-90-days-finops.md) §3.B matrice PSP
+- [Business model 2026](https://github.com/lambano-connect/lambano-connect/blob/main/docs/business-model-2026.md) §7 frais de traitement, §9 flux d'argent, §15 statut juridique
