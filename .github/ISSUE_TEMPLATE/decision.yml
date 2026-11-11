@@ -1,0 +1,30 @@
+name: Decision needed
+description: Something blocked on the PO or an external party
+title: "DECISION: "
+labels: ["type: decision"]
+body:
+  - type: input
+    id: owner
+    attributes:
+      label: Who decides
+      description: e.g. PO (Joseph), vendor, legal
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Question and options
+      description: What needs deciding, the options, and the team's recommendation
+    validations:
+      required: true
+  - type: input
+    id: deadline
+    attributes:
+      label: Needed by
+      description: Sprint or date, and what it blocks
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Decision (fill in when made)

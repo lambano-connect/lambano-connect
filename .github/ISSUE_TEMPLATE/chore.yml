@@ -1,0 +1,29 @@
+name: Chore / tech task
+description: Infra, tooling, refactoring or docs work with no direct user-facing change
+title: "[Chore] "
+labels: ["type: chore"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What and why
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Definition of done
+      description: Checklist a reviewer can verify
+      value: |
+        - [ ] 
+        - [ ] 
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      multiple: true
+      options: [api, web, mobile, shared, infra]
+    validations:
+      required: true

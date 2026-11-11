@@ -1,0 +1,39 @@
+name: User story / feature
+description: A vertical slice of work that can be demoed
+title: "[Story] "
+labels: ["type: story"]
+body:
+  - type: input
+    id: screen
+    attributes:
+      label: Screen / spec ID
+      description: e.g. C3, C6, A5, O1 (from the cahier des charges / wireframes)
+  - type: textarea
+    id: story
+    attributes:
+      label: Story
+      description: As a <who>, I want <what>, so that <why>
+    validations:
+      required: true
+  - type: textarea
+    id: ac
+    attributes:
+      label: Acceptance criteria
+      description: Checklist a reviewer can verify
+      value: |
+        - [ ] 
+        - [ ] 
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      multiple: true
+      options: [api, web, mobile, shared, infra]
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes / dependencies / out of scope
