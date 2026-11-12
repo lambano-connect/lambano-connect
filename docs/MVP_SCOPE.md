@@ -1,56 +1,57 @@
-# MVP scope - Lambano Connect (90 days)
+# Périmètre du MVP — Lambano Connect (90 jours)
 
-Decision log for what the MVP is. When documents disagree, this file wins.
+Journal de décision définissant le périmètre du MVP. Lorsque les documents divergent, **ce fichier prévaut**.
 
-## Source of truth (most recent first)
+## Ordre de priorité des sources (du plus récent au plus ancien)
 
-1. **This file** (Nov 2026, after the dev sync)
-2. [roadmap-90-days-finops.md](roadmap-90-days-finops.md): stack, milestones, vendors, costs
-3. [designer-brief.md](designer-brief.md) + [wireframes-mvp.md](wireframes-mvp.md): screens C1-C15, A1-A8, O1, statuses, UX rules
-4. [business-model-2026.md](business-model-2026.md): tariffs, commissions, payment flow, business rules
-5. [cahier-des-charges-v1.md](cahier-des-charges-v1.md): **legacy, B2B-first**. Scope superseded; still the reference for cross-cutting rules (permissions, documents, data model, security/GDPR, AI principles, dev-team rules §27)
+1. **Ce fichier** (novembre 2026, après la synchro développeurs)
+2. [database-schema.md](database-schema.md) : architecture et diagramme Entité-Relation des 19 tables du MVP (`apps/api/src/db/schema.ts`)
+3. [roadmap-90-days-finops.md](roadmap-90-days-finops.md) : pile technique, jalons, fournisseurs, budget FinOps
+4. [designer-brief.md](designer-brief.md) + [wireframes-mvp.md](wireframes-mvp.md) : écrans C1–C15, A1–A8, O1, statuts, règles UX
+5. [business-model-2026.md](business-model-2026.md) : tarifs, commissions, flux de paiement, règles métier
+6. [cahier-des-charges-v1.md](cahier-des-charges-v1.md) : **document historique orienté B2B**. Son périmètre MVP est remplacé, mais il reste la référence pour les règles transverses (permissions §4, documents §13, modèle de données §15, sécurité/RGPD §18, principes IA §19, règles équipe dev §27)
 
-Later phases, not in the MVP: Lambano Business (B2B), [Lambano Voyageur](lambano-voyageur-wireframes.md), Dakar routes, native iOS, multilingual, card payments.
+Phases ultérieures (hors MVP 90 jours) : Lambano Business (B2B), [Lambano Voyageur](lambano-voyageur-wireframes.md), routes Dakar, multilingue, paiement par carte bancaire. _(Note : l'application mobile Expo est distribuée dès le MVP sur Android via APK/Google Play et sur iOS via **TestFlight**)._
 
-## MVP services
+## Services du MVP
 
-| Service     | What the client does                                                                                                                        | Screens           |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| **Shop**    | (a) Browses a catalog synced from partner marketplaces, adds to cart, gets a quote; or (b) pastes a product link / describes a product (C3) | E1-E10, C3, C5-C7 |
-| **Send**    | Ships a parcel they already have                                                                                                            | C4, C5-C7         |
-| **Suivi**   | Tracks orders, pays weight top-ups, reports problems                                                                                        | C8-C10, C12-C14   |
-| Admin / Ops | Validates quotes, confirms payments, edits tariffs, handles parcels                                                                         | A1-A8, O1         |
+| Service         | Ce que fait le client                                                                                                                                                 | Écrans            |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| **Shop**        | (a) Parcourt un catalogue synchronisé depuis les marketplaces partenaires, ajoute au panier, obtient un devis ; ou (b) colle un lien produit / décrit un produit (C3) | E1–E10, C3, C5–C7 |
+| **Send**        | Expédie un colis qu'il possède déjà                                                                                                                                   | C4, C5–C7         |
+| **Suivi**       | Suit ses commandes, paie les compléments de poids, signale un problème                                                                                                | C8–C10, C12–C14   |
+| **Admin / Ops** | Valide les devis, confirme les paiements, modifie les tarifs, traite les colis                                                                                        | A1–A8, O1         |
 
-## Decision: marketplace product sync is in the MVP
+## Décision : la synchronisation de produits depuis d'autres marketplaces est incluse dans le MVP
 
-The designer brief (Oct 2026) only had link paste and moved product suggestions to V2. **That is superseded:** the MVP Shop also includes a browsable catalog fed by products synced from partner marketplaces (Shein, TikTok Shop, Zara, Amazon). Link paste (C3) stays for anything not in the catalog.
+Le brief designer (octobre 2026) ne prévoyait que le collage de lien et repoussait les suggestions de produits en V2. **Ce point est remplacé :** le MVP Shop inclut également un catalogue navigable alimenté par des produits synchronisés depuis des marketplaces partenaires (Shein, TikTok Shop, Zara, Amazon). Le collage de lien (C3) est conservé pour tout produit hors catalogue.
 
-How it works:
+### Fonctionnement retenu
 
-- **Provider behind an adapter.** Sync goes through the `CatalogProvider` interface (#11). The vendor is a PO decision (#14); SetaLabs / RapidAPI is the engineering recommendation for the MVP.
-- **Synced into our DB.** Curated categories are imported into Postgres (Neon) and searched with `tsvector` full-text search. Provider responses are cached in Upstash for 24 h to cut API calls.
-- **Merchant price is not the client price.** A synced product shows the merchant price as an indication. The client always gets a full Lambano quote (product + purchase commission + transport + packaging + delivery, valid 48 h) before paying, computed by the pricing engine (A6) from configurable tariffs.
-- **Weight is estimated.** Catalog weight comes from the provider or a category default; the real weight is measured in France (O1) and the weight-gap rule applies (top-up C10 above 10 %).
-- **A human validates every purchase.** The price and availability are re-checked by an operator before buying. Sync never buys and never sets a final price.
-- **Cart is server-side**, keyed by user, shared between web and mobile (E6 -> C5 quote).
-- **Jobs fit serverless limits.** Sync runs in small batches (QStash / cron) inside Vercel's function timeout. Outgrowing that is the documented trigger to move the API and workers to Hetzner (roadmap §5).
+- **Fournisseur derrière un adaptateur.** La synchronisation passe par l'interface `CatalogProvider` (#11). Le choix du fournisseur est une décision du PO (#14) ; SetaLabs / RapidAPI est la recommandation technique pour le MVP.
+- **Synchronisé dans notre base de données.** Les catégories sélectionnées sont importées dans Postgres (Neon, table `catalog_product`) et indexées avec la recherche plein texte `tsvector`. Les réponses du fournisseur sont mises en cache dans Upstash pendant 24 h pour réduire les appels API de ~80 %.
+- **Le prix marchand n'est pas le prix client.** Un produit synchronisé affiche le prix marchand à titre indicatif. Le client obtient toujours un devis complet Lambano (produit + commission d'achat + transport + emballage + livraison, valable 48 h) avant de payer, calculé par le moteur de tarification (A6) à partir des tarifs configurables (`tariff_route`, `tariff_rule`, `commission_tier`).
+- **Le poids est estimé.** Le poids catalogue provient du fournisseur ou d'une valeur par défaut de la catégorie ; le poids réel est pesé à la réception en France (O1) et la règle d'écart de poids s'applique (complément C10 au-delà de 10 %).
+- **Un humain valide chaque achat.** Le prix et la disponibilité sont revérifiés par un opérateur avant l'achat. La synchronisation n'achète jamais automatiquement et ne fige jamais un prix final.
+- **Le panier est persisté côté serveur**, indexé par `user_id` (`cart` + `cart_item`) et partagé entre le web et le mobile (E6 → devis C5).
+- **Les tâches respectent les limites serverless.** La synchronisation tourne par petits lots (QStash / cron) dans la limite du délai d'exécution des fonctions Vercel. Le dépassement de cette limite est le déclencheur documenté pour migrer l'API et les workers vers Hetzner (feuille de route §5).
 
-## Web store screens E1-E10
+## Écrans boutique web E1–E10
 
-The roadmap references E1-E10 but no document defines them yet. Known from the roadmap: **E1-E4 = curated category browsing**, **E6 = cart**. The list below is a **proposal to confirm with the designer**:
+La feuille de route mentionne `E1–E10` sans les détailler individuellement. Éléments connus de la feuille de route : **E1–E4 = navigation par catégories sélectionnées**, **E6 = panier**. La liste ci-dessous est une **proposition à confirmer avec le designer** :
 
-| ID     | Screen                                                                       | Status                        |
-| ------ | ---------------------------------------------------------------------------- | ----------------------------- |
-| E1     | Store home: partner stores and featured categories                           | from roadmap (E1-E4 browsing) |
-| E2     | Category listing                                                             | from roadmap (E1-E4 browsing) |
-| E3     | Search results + filters                                                     | from roadmap (E1-E4 browsing) |
-| E4     | Product page (photos, merchant price, size/colour, estimated total to Gabon) | from roadmap (E1-E4 browsing) |
-| E5     | _to define_                                                                  |                               |
-| E6     | Cart (server-side, multi-device)                                             | from roadmap                  |
-| E7-E10 | _to define_                                                                  |                               |
+| ID         | Écran                                                                              | Statut                                         |
+| ---------- | ---------------------------------------------------------------------------------- | ---------------------------------------------- |
+| **E1**     | Accueil boutique : boutiques partenaires et catégories mises en avant              | issu de la feuille de route (navigation E1–E4) |
+| **E2**     | Liste d'une catégorie                                                              | issu de la feuille de route (navigation E1–E4) |
+| **E3**     | Résultats de recherche + filtres                                                   | issu de la feuille de route (navigation E1–E4) |
+| **E4**     | Fiche produit (photos, prix marchand, taille/couleur, total estimé jusqu'au Gabon) | issu de la feuille de route (navigation E1–E4) |
+| **E5**     | _À définir_                                                                        | —                                              |
+| **E6**     | Panier (persisté côté serveur, multi-appareils)                                    | issu de la feuille de route                    |
+| **E7–E10** | _À définir_                                                                        | —                                              |
 
-## Open questions for the PO
+## Questions ouvertes pour le PO
 
-- Which categories and partners to curate first, and how many products.
-- Terms of use: confirm the chosen provider's data use is allowed for resale display (scraper-based APIs carry a takedown risk). Link paste (C3) is the fallback.
-- How often prices are refreshed, and what the client sees when a product disappears or its price changes after the quote.
+- Quelles catégories et quelles marketplaces partenaires sélectionner en premier, et quel volume approximatif de produits.
+- Conditions d'utilisation : vérifier que l'affichage des données du fournisseur retenu est autorisé (les API de scraping comportent un risque de blocage ; le collage de lien C3 sert de repli).
+- Fréquence de rafraîchissement des prix, et comportement attendu si un produit disparaît ou change de prix après l'émission du devis.

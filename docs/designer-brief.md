@@ -1,198 +1,198 @@
-# Lambano Connect — Brief Wireframes for the UI/UX Designer
+# Lambano Connect — Brief wireframes pour le designer UI/UX
 
 > [!IMPORTANT]
-> **Amended after the dev sync (Nov 2026):** the MVP Shop also includes a browsable catalog synced from partner marketplaces (Shein, TikTok Shop, Zara, Amazon) — web store screens E1-E10 — in addition to link paste / free description (C3). Where this brief says product suggestions are V2 or catalog is out of scope, [MVP_SCOPE.md](MVP_SCOPE.md) takes precedence.
-> Original: [originals/Lambano Connect — Brief wireframes (designer UI UX).pdf](<originals/Lambano Connect — Brief wireframes (designer UI UX).pdf>)
+> **Amendé après la synchro dev (novembre 2026) :** le MVP Shop inclut également un catalogue navigable synchronisé depuis des marketplaces partenaires (Shein, TikTok Shop, Zara, Amazon) — écrans boutique web E1–E10 — en complément du collage de lien / description libre (C3). Là où ce brief indique que les suggestions de produits sont en V2 ou que le catalogue est hors périmètre, [MVP_SCOPE.md](MVP_SCOPE.md) prévaut.
+> Original : [originals/Lambano Connect — Brief wireframes (designer UI UX).pdf](<originals/Lambano Connect — Brief wireframes (designer UI UX).pdf>)
 
-_Document to be forwarded to the designer. October 2026. MVP Version._
-
----
-
-## 1. What We Are Asking From You
-
-Design the low-fidelity wireframes for the Lambano Connect MVP: 15 client-side screens, 8 admin-side screens, and 1 operator view, followed by high-fidelity mockups of the priority screens. The developers (two people, working part-time) will code directly from your files: the simpler and more reusable it is, the better.
-
-### Expected Deliverables
-
-1. Wireframes for the screens listed in Sections 5 and 6, including their states (empty, loading, error).
-2. The 3 main user journeys linked together (Section 4).
-3. A small component kit: buttons, inputs, order cards, status timeline, quote line item, badges.
-4. High-fidelity mockups of the screens marked **P1**, in mobile first and then desktop versions.
-5. Figma file organized by user journey, with named components.
+_Document à transmettre au designer. Octobre 2026. Version MVP._
 
 ---
 
-## 2. The Product in Three Sentences
+## 1. Ce qu'on te demande
 
-Lambano allows a customer in Africa to buy from Europe without worrying about logistics: they send a link or describe a product, Lambano calculates a complete quote, purchases the item, receives it in France, ships it to Gabon, and delivers it. The customer can also simply ship a parcel they already own. The brand promise is: **“You find it. Lambano takes care of the rest.” (« Tu trouves. Lambano s'occupe du reste. »)**
+Concevoir les wireframes basse fidélité du MVP de Lambano Connect : 15 écrans côté client, 8 côté administration et une vue opérateur, puis les maquettes haute fidélité des écrans prioritaires. Les développeurs (deux personnes, à temps partiel) coderont directement à partir de tes fichiers : plus c'est simple et réutilisable, mieux c'est.
 
-Three services: **Shop** (buy a product), **Send** (ship a parcel), **Suivi** (track an order). A fourth service, **Business**, will come later and is not to be designed now.
+### Livrables attendus
 
----
-
-## 3. Users and Usage Context
-
-| User                | Who it is                                                                                                                                                | What they need                                                     | Device                                                             |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| **Client**          | Individual in Gabon (then Senegal), 18 to 45 years old, comfortable with WhatsApp and Instagram, not necessarily familiar with European e-commerce sites | Understand the total price, pay easily, know where their parcel is | Android smartphone in the vast majority, sometimes slow connection |
-| **Administrator**   | The founder of Lambano                                                                                                                                   | Validate quotes, confirm payments, track margin, edit tariffs      | Computer and smartphone                                            |
-| **Operator France** | Person who receives the products                                                                                                                         | Find a parcel, weigh it, photograph it, change its status          | Smartphone                                                         |
-| **Operator Gabon**  | Relay point agent and delivery couriers                                                                                                                  | See arrived parcels, contact the customer, confirm handover        | Smartphone                                                         |
-
-### Field Constraints
-
-- **Mobile first, without exception:** design in **360 px** width first.
-- **Slow connection:** lightweight pages, few images, visible loading states, no screen that depends on a heavy animation.
-- **French only for V1:** direct and warm tone, using the informal “tu” (_tutoiement_).
-- **Two currencies displayed:** Euro and FCFA, with FCFA highlighted for payment. Format: **`12 500 FCFA`** and **`19,06 €`**.
-- **Trust is issue #1:** customers are afraid to pay remotely. Detailed pricing, reception proofs, order number, and clear statuses are reassurance elements, not just information.
-- **WhatsApp remains the relationship channel:** provide a **“Talk to Lambano on WhatsApp” (« Parler à Lambano sur WhatsApp »)** button on key screens.
+1. Wireframes des écrans listés en sections 5 et 6, avec leurs états (vide, chargement, erreur).
+2. Les 3 parcours principaux, reliés entre eux (section 4).
+3. Un petit kit de composants : boutons, champs, cartes de commande, timeline de statuts, ligne de devis, badges.
+4. Maquettes haute fidélité des écrans marqués **P1**, en version mobile puis desktop.
+5. Fichier Figma organisé par parcours, avec les composants nommés.
 
 ---
 
-## 4. The Three Main Journeys
+## 2. Le produit en trois phrases
 
-### Journey A — Buy a Product (Shop)
+Lambano permet à un client en Afrique d'acheter en Europe sans se soucier de la logistique : il envoie un lien, choisit un article du catalogue ou décrit un produit, Lambano calcule un devis complet, achète, réceptionne en France, expédie au Gabon et livre. Le client peut aussi simplement faire envoyer un colis qu'il possède déjà. La promesse de marque est : **« Tu trouves. Lambano s'occupe du reste. »**
 
-Home → New purchase request → _(V2: product suggestions — note: amended in MVP to include E1–E10 browsable catalog)_ → Quote → Payment → Waiting for confirmation → Order tracking.
-
-### Journey B — Ship a Parcel (Send)
-
-Home → New shipping request → Quote → Payment → Waiting for confirmation → Parcel tracking.
-
-### Journey C — Track and React
-
-Notification → Order detail → _(if needed: weight top-up, dispute)_ → pickup or delivery.
+Trois services : **Shop** (acheter un produit), **Send** (envoyer un colis), **Suivi** (suivre une commande). Un quatrième, **Business**, viendra plus tard et n'est pas à dessiner maintenant.
 
 ---
 
-## 5. Client-Side Screens
+## 3. Utilisateurs et contexte d'usage
 
-_P1 = to be mocked up in high fidelity first. P2 = wireframe is sufficient._
+| Utilisateur          | Qui c'est                                                                                                                                | Ce dont il a besoin                                                              | Appareil                                                                               |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| **Client**           | Particulier au Gabon (puis Sénégal), 18 à 45 ans, à l'aise avec WhatsApp et Instagram, pas forcément avec les sites e-commerce européens | Comprendre le prix total, payer simplement, savoir où est son colis              | Smartphone Android en grande majorité (et iOS via TestFlight), connexion parfois lente |
+| **Administrateur**   | La fondatrice de Lambano                                                                                                                 | Valider les devis, confirmer les paiements, suivre la marge, modifier les tarifs | Ordinateur et smartphone                                                               |
+| **Opérateur France** | Personne qui réceptionne les produits                                                                                                    | Retrouver un colis, le peser, le photographier, changer son statut               | Smartphone                                                                             |
+| **Opérateur Gabon**  | Agent du point relais et livreurs                                                                                                        | Voir les colis arrivés, contacter le client, confirmer la remise                 | Smartphone                                                                             |
 
-| No.     | Screen                                                   | Priority | Main Content                                                                                                                                                                                                                                               |
-| ------- | -------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **C1**  | Login / Sign-up _(Connexion / inscription)_              | **P1**   | Phone or email, password or SMS code, acceptance of Terms & Conditions (CGV), “Forgot password” (« Mot de passe oublié ») link                                                                                                                             |
-| **C2**  | Home _(Accueil)_                                         | **P1**   | Greeting, three main actions: Buy a product (« Acheter un produit »), Ship a parcel (« Envoyer un colis »), Track a parcel (« Suivre un colis »), active orders (2 max), WhatsApp button                                                                   |
-| **C3**  | New purchase request _(Nouvelle demande d'achat)_        | **P1**   | Field to paste a link, or free product description; quantity, size, color, note; reception mode; “Get my quote” (« Obtenir mon devis ») button                                                                                                             |
-| **C4**  | New shipping request _(Nouvelle demande d'envoi)_        | **P1**   | Parcel category (standard, electrical appliance, bulky, document), estimated weight, value, contents; recipient; reception mode                                                                                                                            |
-| **C5**  | Quote _(Devis)_                                          | **P1**   | Detailed lines (product, Lambano commission, transport, delivery, packaging), total in FCFA and Euros, quote validity (48 h), CGV and “at the customer's own risk” (« risques et périls ») checkbox, Accept (« Accepter ») and Edit (« Modifier ») buttons |
-| **C6**  | Payment _(Paiement)_                                     | **P1**   | Choice of Airtel Money or MobiCash, exact amount in FCFA, number to credit, reference to include, transaction ID input field, screenshot upload, “I have paid” (« J'ai payé ») button                                                                      |
-| **C7**  | Payment pending _(Paiement en attente)_                  | **P1**   | Confirmation message, estimated delay, order number, WhatsApp button                                                                                                                                                                                       |
-| **C8**  | My orders _(Mes commandes)_                              | **P1**   | List with filters: Pending (« En attente »), Active (« En cours »), In transit (« En transit »), Delivered (« Livrées »); card per order: number, product, status, date                                                                                    |
-| **C9**  | Order detail _(Détail d'une commande)_                   | **P1**   | Number `LAM-2026-0001`, status timeline, price breakdown, payment, reception photos, reception mode, Contact (« Contacter ») and Report a problem (« Signaler un problème ») buttons                                                                       |
-| **C10** | Weight top-up _(Complément de poids)_                    | **P2**   | Explanation of the difference, old and new amount, Pay top-up (« Payer le complément ») button, Refuse (« Refuser ») button                                                                                                                                |
-| **C11** | Product suggestions (V2) _(Suggestions de produits)_     | **P2**   | Up to 3 options with photo, price, merchant, estimated total cost to Gabon, “Suggestion to verify” (« Suggestion à vérifier ») notice, Choose (« Choisir ») button                                                                                         |
-| **C12** | Report a problem _(Signaler un problème)_                | **P2**   | Reason (non-compliant parcel, delay, damage, other), description, photos, Send (« Envoyer ») button                                                                                                                                                        |
-| **C13** | Public tracking _(Suivi public)_                         | **P2**   | Enter an order number without an account, timeline and status only                                                                                                                                                                                         |
-| **C14** | Notifications and messages _(Notifications et messages)_ | **P2**   | Chronological list, link to the relevant order                                                                                                                                                                                                             |
-| **C15** | Profile and addresses _(Profil et adresses)_             | **P2**   | Name, phone, preferred neighborhood or relay point, delivery addresses                                                                                                                                                                                     |
+### Contraintes issues du terrain
 
-### Key Points for the Quote (C5), the Most Important Screen
-
-- The customer must understand in five seconds how much they are paying and why. A large total at the top, with collapsible details below.
-- The line **“Item value (10 %)” (« Valeur de l'article (10 %) »)** appears only for an item over 200 € and reads as a transport surcharge, not as a commission.
-- The rule **“Transport is at the customer's own risk” (« Le transport est aux risques et périls du client »)** is presented before the acceptance button, as a short sentence with a link to the CGV.
-- A visible countdown or date indicates that the quote expires in **48 hours**.
-- Provide for a quote “pending validation” (« en attente de validation »): some non-standard quotes will be checked by an administrator before being sent.
-
-### Reception Choices (in C3, C4, and C5)
-
-Three options to present simply:
-
-- **Relay point (« Point relais »):** free;
-- **Meeting with a courier in a Libreville neighborhood (« Rendez-vous avec un livreur dans un quartier de Libreville »):** 2 000 FCFA;
-- **Delivery to the customer's address (« Livraison à l'adresse du client »):** 2 000 FCFA in Libreville, 3 000 FCFA in Owendo and Akanda.
+- **Mobile first, sans exception :** concevoir d'abord en **360 px** de large.
+- **Connexion lente :** pages légères, peu d'images, états de chargement visibles, aucun écran qui dépend d'une grosse animation.
+- **Français uniquement pour la V1**, ton direct et chaleureux, tutoiement.
+- **Deux devises affichées :** l'euro et le FCFA, avec le FCFA mis en avant pour le paiement. Format : **`12 500 FCFA`** et **`19,06 €`**.
+- **La confiance est le sujet n°1 :** les clients craignent de payer à distance. Le prix détaillé, les preuves de réception, le numéro de commande et les statuts clairs sont des éléments de réassurance, pas de simples informations.
+- **WhatsApp reste le canal de relation :** prévoir sur les écrans clés un bouton **« Parler à Lambano sur WhatsApp »**.
 
 ---
 
-## 6. Administration and Operator Screens
+## 4. Les trois parcours principaux
 
-_Used primarily on desktop, with a clean smartphone version._
+### Parcours A — Acheter un produit (Shop)
 
-| No.    | Screen                                             | Priority | Main Content                                                                                                                         |
-| ------ | -------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **A1** | Dashboard _(Tableau de bord)_                      | **P1**   | Monthly revenue, margin, number of orders, parcels in transit, payments to confirm, open disputes                                    |
-| **A2** | Orders _(Commandes)_                               | **P1**   | Table filterable by status, date, customer, route; search by order number                                                            |
-| **A3** | Order detail (admin) _(Détail d'une commande)_     | **P1**   | All customer info, status change, actual weight, actual forwarder cost, calculated net margin, internal notes, action history        |
-| **A4** | Quotes to validate _(Devis à valider)_             | **P1**   | Queue of non-standard quotes with Validate (« Valider »), Edit (« Modifier »), or Refuse (« Refuser ») buttons                       |
-| **A5** | Payments to confirm _(Paiements à confirmer)_      | **P1**   | List with transaction ID and screenshot, Confirm (« Confirmer ») or Refuse (« Refuser ») button                                      |
-| **A6** | Tariffs _(Tarifs)_                                 | **P1**   | Table of tariffs by route and category (cost, customer price, minimum), history of every modification (who, when, old and new value) |
-| **A7** | Disputes _(Litiges)_                               | **P2**   | List, detail, photos, qualification (Lambano error, merchant, transport, customer request), decision                                 |
-| **A8** | Customers _(Clients)_                              | **P2**   | List, order history, total spent, notes                                                                                              |
-| **O1** | Parcel list (France and Gabon) _(Liste des colis)_ | **P1**   | Search by number or name, filter by status, parcel card with status change button, weight entry, photo upload                        |
+Accueil → Catalogue synchronisé (E1–E10) ou Nouvelle demande d'achat (C3) → Devis (C5) → Paiement (C6) → Attente de confirmation (C7) → Suivi de la commande (C8–C9).
 
-**Operator view (O1):** a vertical list, large buttons, usable with one hand. It is not a separate application: it uses the same codebase, with limited permissions.
+### Parcours B — Envoyer un colis (Send)
+
+Accueil → Nouvelle demande d'envoi (C4) → Devis (C5) → Paiement (C6) → Attente de confirmation (C7) → Suivi du colis (C8–C9).
+
+### Parcours C — Suivre et réagir
+
+Notification → Détail de la commande → _(si besoin : complément de poids C10, litige C12)_ → retrait ou livraison.
 
 ---
 
-## 7. Order Statuses
+## 5. Les écrans côté client
 
-The customer sees a simplified timeline; the administration sees the complete list. Provide a color badge and a clear label for each.
+_P1 = à maquetter en haute fidélité en premier. P2 = wireframe suffit._
 
-| Client-Side Status (EN / FR)                                       | Corresponding Internal Step (EN / FR)                                                                  |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| **Request received** (« Demande reçue »)                           | Request received (« Demande reçue »)                                                                   |
-| **Quote ready** (« Devis prêt »)                                   | Quote sent (« Devis envoyé »)                                                                          |
-| **Payment being verified** (« Paiement en cours de vérification ») | Quote accepted, payment awaiting confirmation (« Devis accepté, paiement en attente de confirmation ») |
-| **Order confirmed** (« Commande confirmée »)                       | Paid, purchase completed (« Payée, achat effectué »)                                                   |
-| **Received in France** (« Reçue en France »)                       | Received in France, weight checked (« Réceptionnée en France, poids contrôlé »)                        |
-| **In transit** (« En transit »)                                    | Shipped (« Expédiée »)                                                                                 |
-| **Arrived in Gabon** (« Arrivée au Gabon »)                        | Arrived in Gabon (« Arrivée au Gabon »)                                                                |
-| **Available** (« Disponible »)                                     | Available at relay point or meeting point (« Disponible au point relais ou en rendez-vous »)           |
-| **Out for delivery** (« Livraison en cours »)                      | Out for delivery (« Livraison en cours »)                                                              |
-| **Delivered** (« Livrée »)                                         | Delivered (« Livrée »)                                                                                 |
+| N°      | Écran                        | Priorité | Contenu principal                                                                                                                                                                                      |
+| ------- | ---------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **C1**  | Connexion / inscription      | **P1**   | Téléphone ou e-mail, mot de passe ou code reçu par SMS, acceptation des CGV, lien « Mot de passe oublié »                                                                                              |
+| **C2**  | Accueil                      | **P1**   | Salutation, trois grandes actions (Acheter un produit, Envoyer un colis, Suivre un colis), commandes en cours (2 maximum), bouton WhatsApp                                                             |
+| **C3**  | Nouvelle demande d'achat     | **P1**   | Champ pour coller un lien, ou description libre du produit ; quantité, taille, couleur, note ; mode de réception ; bouton « Obtenir mon devis »                                                        |
+| **C4**  | Nouvelle demande d'envoi     | **P1**   | Catégorie du colis (standard, appareil électrique, encombrant, document), poids estimé, valeur, contenu ; destinataire ; mode de réception                                                             |
+| **C5**  | Devis                        | **P1**   | Lignes détaillées (produit, commission Lambano, transport, livraison, emballage), total en FCFA et en euros, validité du devis (48 h), case CGV et « risques et périls », boutons Accepter et Modifier |
+| **C6**  | Paiement                     | **P1**   | Choix Airtel Money ou MobiCash, montant exact en FCFA, numéro à créditer, référence à indiquer, champ pour l'identifiant de transaction, ajout d'une capture d'écran, bouton « J'ai payé »             |
+| **C7**  | Paiement en attente          | **P1**   | Message de confirmation, délai estimé, numéro de commande, bouton WhatsApp                                                                                                                             |
+| **C8**  | Mes commandes                | **P1**   | Liste avec filtres (En attente, En cours, En transit, Livrées), carte par commande : numéro, produit, statut, date                                                                                     |
+| **C9**  | Détail d'une commande        | **P1**   | Numéro `LAM-2026-0001`, timeline de statuts, détail du prix, paiement, photos de réception, mode de réception, boutons Contacter et Signaler un problème                                               |
+| **C10** | Complément de poids          | **P2**   | Explication de l'écart, ancien et nouveau montant, bouton Payer le complément, bouton Refuser                                                                                                          |
+| **C11** | Suggestions de produits (V2) | **P2**   | Jusqu'à 3 options avec photo, prix, marchand, coût total estimé jusqu'au Gabon, mention « Suggestion à vérifier », bouton Choisir                                                                      |
+| **C12** | Signaler un problème         | **P2**   | Motif (colis non conforme, retard, casse, autre), description, photos, bouton Envoyer                                                                                                                  |
+| **C13** | Suivi public                 | **P2**   | Saisie d'un numéro de commande sans compte, timeline et statut seulement                                                                                                                               |
+| **C14** | Notifications et messages    | **P2**   | Liste chronologique, lien vers la commande concernée                                                                                                                                                   |
+| **C15** | Profil et adresses           | **P2**   | Nom, téléphone, quartier ou point relais préféré, adresses de livraison                                                                                                                                |
 
-**Parallel statuses:** Payment top-up requested (« Complément de paiement demandé » — weight difference), Dispute open (« Litige ouvert »), Cancelled (« Annulée »), Refunded (« Remboursée »).
+### Points d'attention sur le devis (C5), l'écran le plus important
 
----
+- Le client doit comprendre en cinq secondes combien il paie et pourquoi. Un total en gros, les détails repliables dessous.
+- La ligne **« Valeur de l'article (10 %) »** apparaît seulement pour un article à plus de 200 € et se lit comme un frais de transport, pas comme une commission.
+- La règle **« Le transport est aux risques et périls du client »** se présente avant le bouton d'acceptation, en phrase courte, avec un lien vers les CGV.
+- Un compte à rebours ou une date visible indique que le devis expire sous **48 h**.
+- Prévoir le cas d'un devis « en attente de validation » : certains devis seront contrôlés par un administrateur avant d'être envoyés.
 
-## 8. States to Design for Every Screen
+### Choix de réception (dans C3, C4 et C5)
 
-- **Empty:** first visit, no orders, with a clear call to action to get started.
-- **Loading:** visible indicator, never a blank white screen.
-- **Error:** invalid link, product not found, payment refused, connection lost, with an action to retry or contact Lambano.
-- **Success:** short, reassuring confirmation after every important action (quote accepted, payment submitted).
-- **Slow connection:** discreet message and preservation of current form input.
-- **Expired quote:** clear message, button to request an updated quote.
+Trois options à présenter simplement :
 
----
-
-## 9. Design Principles
-
-1. **Simplicity:** one primary action per screen, few fields, everyday vocabulary (no logistics jargon).
-2. **Price transparency:** no hidden fees, every line is easy to understand.
-3. **Reassurance:** visible order number, timeline, reception proofs, WhatsApp button.
-4. **Lightweight:** work properly on a weak connection and an entry-level smartphone.
-5. **Modularity:** tariffs, routes, and statuses are configurable by the administration; never hard-code a price in a screen. Anticipate adding a future route (Dakar → Gabon) without redesigning the interface.
-6. **Accessibility:** sufficient contrast, touch targets of at least **44 px**, text readable in direct sunlight.
+- **Point relais :** gratuit ;
+- **Rendez-vous avec un livreur dans un quartier de Libreville :** 2 000 FCFA ;
+- **Livraison à l'adresse du client :** 2 000 FCFA à Libreville, 3 000 FCFA à Owendo et Akanda.
 
 ---
 
-## 10. Brand Identity
+## 6. Les écrans côté administration et opérateurs
 
-- **Name:** Lambano Connect: in the logo, “CONNECT” replaces “SERVICE” below the word “LAMBANO”, using the same typography. Tagline: **“You find it. Lambano takes care of the rest.” (« Tu trouves. Lambano s'occupe du reste. »)**. Possible subtitle: **“Purchase · Transport · Consolidation · Delivery” (« Achat · Transport · Regroupement · Livraison »)**.
-- **Central idea:** a bridge between Europe and Africa.
-- **Tone:** warm, direct, reassuring, never bureaucratic.
-- **Logo and colors:** the existing Lambano Service logo serves as the base. Palette:
-  - Magenta pink: approx. **`#F2186E`**
-  - Dark raspberry gradient: approx. **`#A00F48`**
-  - Black and white (exact values to be sampled from the logo file).
-  - Wordmark “LAMBANO” in elegant serif capitals, subtitle in thin spaced sans-serif. Keep this palette as a starting point and add the necessary UI colors (success, warning, error, grays), checking contrasts—especially white text on pink. The detailed airplane does not read well at small sizes: propose a simplified symbol (the pink circle) for the app icon and favicon.
-- Country flags and symbols can help read a route (France, Gabon), to be used sparingly.
+_Usage d'abord sur ordinateur, avec une version smartphone correcte._
+
+| N°     | Écran                             | Priorité | Contenu principal                                                                                                                                    |
+| ------ | --------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A1** | Tableau de bord                   | **P1**   | Chiffre d'affaires du mois, marge, nombre de commandes, colis en transit, paiements à confirmer, litiges ouverts                                     |
+| **A2** | Commandes                         | **P1**   | Tableau filtrable par statut, date, client, route ; recherche par numéro                                                                             |
+| **A3** | Détail d'une commande (admin)     | **P1**   | Toutes les infos du client, changement de statut, poids réel, coût réel du transitaire, marge nette calculée, notes internes, historique des actions |
+| **A4** | Devis à valider                   | **P1**   | File des devis non standard avec bouton Valider, Modifier ou Refuser                                                                                 |
+| **A5** | Paiements à confirmer             | **P1**   | Liste avec identifiant de transaction et capture, bouton Confirmer ou Refuser                                                                        |
+| **A6** | Tarifs                            | **P1**   | Tableau des tarifs par route et catégorie (coût, prix client, minimum), historique de chaque modification (qui, quand, ancienne et nouvelle valeur)  |
+| **A7** | Litiges                           | **P2**   | Liste, détail, photos, qualification (erreur Lambano, marchand, transport, demande client), décision                                                 |
+| **A8** | Clients                           | **P2**   | Liste, historique des commandes, total dépensé, notes                                                                                                |
+| **O1** | Liste des colis (France et Gabon) | **P1**   | Recherche par numéro ou nom, filtre par statut, carte de colis avec bouton de changement de statut, saisie du poids, ajout de photo                  |
+
+**Vue opérateur (O1) :** une liste verticale, de gros boutons, utilisable à une main. Ce n'est pas une application à part : la même base, avec des droits limités.
 
 ---
 
-## 11. Out of Scope for This First Version
+## 7. Les statuts de commande
 
-Full Dakar spaces, QR codes, _(native mobile app — superseded by Expo app in Post-Sync Roadmap)_, Lambano Business, referral program, writing reviews, multilingual support, online bank card payment. Do not design them, but do not block their future addition.
+Le client voit une timeline simplifiée, l'administration voit la liste complète. Prévoir un badge de couleur et un libellé clair pour chacun.
+
+| Statut côté client                    | Étape interne correspondante                       |
+| ------------------------------------- | -------------------------------------------------- |
+| **Demande reçue**                     | Demande reçue                                      |
+| **Devis prêt**                        | Devis envoyé                                       |
+| **Paiement en cours de vérification** | Devis accepté, paiement en attente de confirmation |
+| **Commande confirmée**                | Payée, achat effectué                              |
+| **Reçue en France**                   | Réceptionnée en France, poids contrôlé             |
+| **En transit**                        | Expédiée                                           |
+| **Arrivée au Gabon**                  | Arrivée au Gabon                                   |
+| **Disponible**                        | Disponible au point relais ou en rendez-vous       |
+| **Livraison en cours**                | Livraison en cours                                 |
+| **Livrée**                            | Livrée                                             |
+
+**Statuts parallèles :** Complément de paiement demandé (écart de poids), Litige ouvert, Annulée, Remboursée.
 
 ---
 
-## 12. Information to Confirm with Lambano
+## 8. États à dessiner pour chaque écran
 
-1. Exact fonts of the current logo, to be inspected in the source file (the name “Lambano Connect” is decided).
-2. Name of the relay point and exact address (displayed in the application).
-3. Login by phone with SMS code or by email: decision to be made with the developers.
-4. Start date, desired deadline, and feedback format (Figma recommended).
-5. Number of revision rounds included in the assignment.
+- **Vide :** première visite, aucune commande, avec une action claire pour démarrer.
+- **Chargement :** indicateur visible, jamais un écran blanc.
+- **Erreur :** lien invalide, produit introuvable, paiement refusé, perte de connexion, avec une action pour réessayer ou contacter Lambano.
+- **Succès :** confirmation courte et rassurante après chaque action importante (devis accepté, paiement envoyé).
+- **Connexion lente :** message discret et conservation de la saisie en cours.
+- **Devis expiré :** message clair, bouton pour redemander un devis à jour.
+
+---
+
+## 9. Principes de design
+
+1. **Simplicité :** une action principale par écran, peu de champs, vocabulaire de tous les jours (pas de jargon logistique).
+2. **Transparence du prix :** aucun frais caché, chaque ligne se comprend.
+3. **Réassurance :** numéro de commande visible, timeline, preuves de réception, bouton WhatsApp.
+4. **Légèreté :** fonctionner correctement avec une connexion faible et un téléphone d'entrée de gamme.
+5. **Modularité :** les tarifs, routes et statuts sont configurables par l'administration ; ne pas coder en dur un prix dans un écran. Prévoir l'ajout futur d'une route (Dakar → Gabon) sans refaire l'interface.
+6. **Accessibilité :** contrastes suffisants, zones de toucher d'au moins **44 px**, textes lisibles en plein soleil.
+
+---
+
+## 10. Identité de marque
+
+- **Nom :** Lambano Connect : dans le logo, « CONNECT » remplace « SERVICE » sous le mot « LAMBANO », avec la même typographie. Phrase d'accroche : **« Tu trouves. Lambano s'occupe du reste. »**. Sous-titre possible : **« Achat · Transport · Regroupement · Livraison »**.
+- **Idée centrale :** un pont entre l'Europe et l'Afrique.
+- **Ton :** chaleureux, direct, rassurant, jamais administratif.
+- **Logo et couleurs :** le logo Lambano Service existant sert de base. Palette :
+  - Rose magenta : environ **`#F2186E`**
+  - Framboise foncé en dégradé : environ **`#A00F48`**
+  - Noir et blanc, à relever exactement dans le fichier.
+  - Mot-symbole « LAMBANO » en capitales serif élégantes, sous-titre en sans-serif fine et espacée. Garde cette palette comme point de départ et ajoute les couleurs d'interface nécessaires (succès, avertissement, erreur, gris), en vérifiant les contrastes, notamment le texte blanc sur le rose. L'avion détaillé ne se lit pas en petit format : propose un symbole simplifié (le cercle rose) pour l'icône d'application et la favicon.
+- Le drapeau et les symboles de pays peuvent aider à lire une route (France, Gabon), à utiliser avec mesure.
+
+---
+
+## 11. Ce qui est hors périmètre pour cette première version
+
+Espaces Dakar complets, QR codes, _(application mobile remplacée par l'app Expo Android + TestFlight iOS dans la feuille de route post-synchro)_, Lambano Business, programme de parrainage, écriture d'avis, multilingue, paiement par carte bancaire en ligne. Ne pas les dessiner, mais ne pas bloquer leur ajout futur.
+
+---
+
+## 12. Informations à confirmer avec Lambano
+
+1. Polices exactes du logo actuel, à relever dans le fichier (le nom « Lambano Connect » est décidé).
+2. Nom du point relais et adresse exacte (affichés dans l'application).
+3. Connexion par téléphone avec code SMS ou par e-mail : décision à prendre avec les développeurs.
+4. Date de début, délai souhaité et format des retours (Figma conseillé).
+5. Nombre de tours de retours inclus dans la mission.

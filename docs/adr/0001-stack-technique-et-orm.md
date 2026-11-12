@@ -34,8 +34,8 @@ Nous devons livrer le MVP de Lambano Connect (Shop avec synchronisation de catal
    - Rendu serveur (SSR) pour le catalogue synchronisé (E1–E10) sur connexions 3G lentes au Gabon.
    - Composants accessibles construits sur le paquet officiel unifié `radix-ui` et les jetons de marque partagés (`#F2186E`, `#A00F48`).
 
-7. **Application Mobile (Client & Opérateur O1) : `Expo` + `Expo Router` + `NativeWind v4` + `RN Reusables` (`@rn-primitives/*`)**
-   - Cible prioritaire : smartphones Android 360 px.
+7. **Application Mobile (Client & Opérateur O1) : `Expo` + `Expo Router` + `NativeWind v4` + `RN Reusables` (`@rn-primitives/*`) + `TestFlight`**
+   - Cibles de distribution dès le MVP : smartphones Android 360 px (APK EAS / Google Play) et iOS via **TestFlight** (`eas build` + `eas submit` configurés dans `apps/mobile/eas.json`).
    - Même patron d'architecture de composants (`cva` + `clsx` + `tailwind-merge` + `Slot`) entre le Web (Radix UI) et le Mobile (`@rn-primitives`).
 
 8. **Tests : `Vitest` (unitaires/intégration) + `Playwright` (E2E avec profil Android 360 px)**

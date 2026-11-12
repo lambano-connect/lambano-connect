@@ -84,7 +84,7 @@ issue 4  "Projets Vercel pour apps/web et apps/api + déploiements de preview" "
 issue 5  "Neon Postgres : projet, branches par PR, Drizzle ORM + postgres.js et première migration" "type: chore,area: api,prio: must" "$M1" 05-neon
 issue 6  "Better-Auth : connexion e-mail/téléphone, rôles (client, opérateur, admin) et table de sessions unifiée" "type: story,area: api,prio: must" "$M1" 06-auth
 issue 7  "Bucket Cloudflare R2 + URL présignées d'upload (WebP < 200 Ko)" "type: story,area: api,prio: must" "$M1" 07-r2
-issue 8  "Squelette de l'app Expo + build de preview EAS + coquille de navigation" "type: story,area: mobile,prio: must" "$M1" 08-expo
+issue 8  "Squelette de l'app Expo + builds EAS (APK Android & TestFlight iOS) + coquille de navigation" "type: story,area: mobile,prio: must" "$M1" 08-expo
 issue 9  "Squelette de l'app Next.js + design tokens + connexion" "type: story,area: web,prio: must" "$M1" 09-web
 issue 10 "packages/shared : statuts de commande (10 états), monnaie (EUR/FCFA 655,957), schémas Zod et catalogue" "type: story,area: shared,prio: must" "$M1" 10-shared
 issue 11 "Définir les interfaces CatalogProvider et PaymentGateway + implémentations mock et manuelle" "type: story,area: api,prio: must" "$M1" 11-interfaces
@@ -92,5 +92,5 @@ issue 12 "Intégrer Sentry et PostHog dans api, web et mobile" "type: chore,area
 issue 13 "CONTRIBUTING.md, dossier ADR, .env.example et conventions de branches/PR" "type: chore,area: infra,prio: must" "$M1" 13-contributing
 issue 14 "DÉCISION (PO) : fournisseur du catalogue synchronisé et forfait (SetaLabs ?)" "type: decision,prio: must" "$M1" 14-decision-catalog
 issue 15 "DÉCISION (PO) : choix du PSP et lancement du dossier KYB (délai 2 à 4 semaines)" "type: decision,prio: must" "$M1" 15-decision-psp
-issue 16 "DÉCISION (PO) : achat du nom de domaine et compte développeur Google Play" "type: decision,prio: should" "$M1" 16-decision-domain
+issue 16 "DÉCISION (PO) : nom de domaine, comptes Google Play et Apple Developer (TestFlight)" "type: decision,prio: should" "$M1" 16-decision-domain
 echo "Terminé. Lors du Sprint 1 planning, renseigner Sprint, Estimate et Screen ID dans l'interface Project."

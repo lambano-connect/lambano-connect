@@ -8,6 +8,8 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
+    "eas:preview:android": "eas build --platform android --profile preview",
+    "eas:testflight": "eas build --platform ios --profile testflight --auto-submit-with-profile=testflight",
     "build": "tsc -p tsconfig.json --noEmit",
     "lint": "biome check src",
     "typecheck": "tsc -p tsconfig.json --noEmit",

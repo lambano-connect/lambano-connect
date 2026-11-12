@@ -1,15 +1,15 @@
-# Lambano Connect — Wireframes MVP (Reading Guide)
+# Lambano Connect — Wireframes MVP
 
-> Original: [originals/Lambano Connect — Wireframes MVP.png](<originals/Lambano Connect — Wireframes MVP.png>)
+> Original : [originals/Lambano Connect — Wireframes MVP.png](<originals/Lambano Connect — Wireframes MVP.png>)
 
-_Version 1.0 · October 2026 · Mobile first (360 px) · P1 = to be mocked up in high fidelity first_
+_Version 1.0 · Octobre 2026 · Mobile first (360 px) · P1 = à maquetter en haute fidélité en premier_
 
-## How to read this file (« Comment lire ce fichier »)
+## Comment lire ce fichier
 
-- **Client screens C1 to C15** in 360 px width. Shop, Send, and Suivi (Tracking) journeys. _(Note: complemented by web store screens E1–E10 for marketplace catalog sync; see [MVP_SCOPE.md](MVP_SCOPE.md))._
-- **Admin screens A1 to A8** and **operator screen O1**.
-- **Pink `#F2186E`** = primary action. **Gray** = content to be defined. Labels are indicative.
-- **Prices** always in **FCFA (large)** and in **Euros (small)**. Quote valid for **48 h**.
-- **Rule to display:** transport is at the customer's own risk (« le transport est aux risques et périls du client »).
+- **Écrans client C1 à C15** en 360 px de large. Parcours Shop, Send et Suivi. _(Complétés par les écrans boutique E1–E10 pour le catalogue synchronisé ; voir [MVP_SCOPE.md](MVP_SCOPE.md))._
+- **Écrans admin A1 à A8** et **opérateur O1**.
+- **Rose `#F2186E`** = action principale. **Gris** = contenu à définir. Les libellés sont indicatifs.
+- **Prix** toujours en **FCFA (gros)** et en **euros (petit)**. Devis valable **48 h**.
+- **Règle à afficher :** le transport est aux risques et périls du client.
 
 ![Wireframes MVP](originals/Lambano Connect — Wireframes MVP.png)
