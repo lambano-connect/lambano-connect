@@ -93,4 +93,5 @@ issue 13 "CONTRIBUTING.md, dossier ADR, .env.example et conventions de branches/
 issue 14 "DÉCISION (PO) : fournisseur du catalogue synchronisé et forfait (SetaLabs ?)" "type: decision,prio: must" "$M1" 14-decision-catalog
 issue 15 "DÉCISION (PO) : choix du PSP et lancement du dossier KYB (délai 2 à 4 semaines)" "type: decision,prio: must" "$M1" 15-decision-psp
 issue 16 "DÉCISION (PO) : nom de domaine, comptes Google Play et Apple Developer (TestFlight)" "type: decision,prio: should" "$M1" 16-decision-domain
+issue 17 "Architecture AI-Ready : contrats d'outils MCP, Omnibox C3 (lien + langage naturel) et cartes Generative UI" "type: story,area: shared,prio: should" "$M1" 17-ai-mcp-ready
 echo "Terminé. Lors du Sprint 1 planning, renseigner Sprint, Estimate et Screen ID dans l'interface Project."

@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
   canTransitionOrderStatus,
+  classifyOmniboxInput,
   eurCentsToFcfa,
   fcfaToEurCents,
   formatEurCents,
   formatFcfa,
   formatOrderNumber,
+  LAMBANO_MCP_TOOLS,
   ORDER_STATUSES,
   ShopPurchaseRequestSchema,
+  SimulateQuoteToolInputSchema,
 } from "./index";
 
 describe("@lambano/shared", () => {
@@ -36,5 +39,32 @@ describe("@lambano/shared", () => {
       receptionMode: "RELAY_POINT",
     });
     expect(parsed.success).toBe(true);
+  });
+
+  it("expose les 5 outils MCP en lecture seule et route l'Omnibox C3 (URL vs langage naturel)", () => {
+    expect(Object.values(LAMBANO_MCP_TOOLS).every((tool) => tool.readOnly === true)).toBe(true);
+    expect(classifyOmniboxInput("https://www.shein.com/item-123.html")).toEqual({
+      kind: "url",
+      url: "https://www.shein.com/item-123.html",
+    });
+    expect(
+      classifyOmniboxInput("Je cherche des baskets Nike pointure 42 livrées à Libreville"),
+    ).toEqual({
+      kind: "natural_language",
+      query: "Je cherche des baskets Nike pointure 42 livrées à Libreville",
+    });
+    const quoteSim = SimulateQuoteToolInputSchema.safeParse({
+      items: [
+        {
+          title: "Baskets Nike Air Force 1",
+          unitPriceEurCents: 11000,
+          quantity: 1,
+          estimatedWeightGrams: 1100,
+          category: "STANDARD",
+        },
+      ],
+      receptionMode: "RELAY_POINT",
+    });
+    expect(quoteSim.success).toBe(true);
   });
 });

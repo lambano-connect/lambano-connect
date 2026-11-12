@@ -4,7 +4,9 @@ Monorepo du MVP (`apps/api`, `apps/web`, `apps/mobile`, `packages/shared`). La p
 
 - **Organisation du travail** (projet GitHub, sprints, conventions) : [docs/PROJECT_SETUP.md](docs/PROJECT_SETUP.md)
 - **Architecture & Diagramme de base de données** : [docs/database-schema.md](docs/database-schema.md)
-- **Décisions d'architecture (ADR)** : [docs/adr/0001-stack-technique-et-orm.md](docs/adr/0001-stack-technique-et-orm.md)
+- **Décisions d'architecture (ADR)** :
+  - [ADR 0001 — Stack technique & ORM](docs/adr/0001-stack-technique-et-orm.md)
+  - [ADR 0002 — Architecture AI-Ready : Omnibox C3, Generative Chat UI et Serveur MCP](docs/adr/0002-architecture-ia-chat-ui-et-mcp.md)
 - **Scripts d'initialisation GitHub** : [scripts/](scripts/)
 
 ## Pile technique (Tech Stack)
