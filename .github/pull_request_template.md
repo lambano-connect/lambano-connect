@@ -1,10 +1,13 @@
 ## Quoi & pourquoi
+
 Closes #
 
 ## Comment tester
+
 -
 
 ## Liste de contrôle (Checklist)
+
 - [ ] Les critères d'acceptation du ticket lié sont remplis
 - [ ] Lint, typecheck et tests passent
 - [ ] Les types et schémas partagés sont mis à jour dans `packages/shared` si le contrat d'API a changé

@@ -5,7 +5,7 @@
 Complete overview: offer, customers, real tariffs, revenue, organisation, figures, risks and roadmap.
 Figures marked "(assumption)" are to be verified with the first orders.
 
-*October 2026 · Working document*
+_October 2026 · Working document_
 
 ---
 
@@ -25,33 +25,33 @@ For a customer in Gabon, buying in Europe is complicated: some sites do not deli
 
 ## 3. Customers
 
-| Segment | Who | Why it is interesting | Priority |
-|---|---|---|---|
-| Individuals | Families, young professionals, students, in Gabon or Senegal | Launch market, existing customer base | Launch |
-| African students on mobility | Gabonese in France, Senegal, Morocco, Côte d'Ivoire | Natural target: clothing, documents, personal belongings | Launch |
-| Professionals | Hairdressers, shops, restaurants, beauticians, small businesses | Repeated monthly orders, recurring revenue, highest long-term potential | Phase 3 |
+| Segment                      | Who                                                             | Why it is interesting                                                   | Priority |
+| ---------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------- | -------- |
+| Individuals                  | Families, young professionals, students, in Gabon or Senegal    | Launch market, existing customer base                                   | Launch   |
+| African students on mobility | Gabonese in France, Senegal, Morocco, Côte d'Ivoire             | Natural target: clothing, documents, personal belongings                | Launch   |
+| Professionals                | Hairdressers, shops, restaurants, beauticians, small businesses | Repeated monthly orders, recurring revenue, highest long-term potential | Phase 3  |
 
 ## 4. Services
 
-| Service | Promise | What Lambano does | Revenue source |
-|---|---|---|---|
-| Send | "I already have my parcel" | Collection, transport, tracking, handover | Margin per kilo |
-| Shop | "I found a product" | Checks the link, prepares the quote, buys, receives, ships | Purchase commission + margin per kilo |
-| Home | "Deliver to my home" | Delivery in Gabon (relay point, appointment, home) | Margin on delivery |
-| Premium | "Take care of everything" | Search, comparison, purchase, inspection, packaging, transport, delivery | Higher commission |
-| Business (later) | "Supply your business" | Sourcing, group buying, transport, subscription | Commission 5 to 12 % + subscription |
+| Service          | Promise                    | What Lambano does                                                        | Revenue source                        |
+| ---------------- | -------------------------- | ------------------------------------------------------------------------ | ------------------------------------- |
+| Send             | "I already have my parcel" | Collection, transport, tracking, handover                                | Margin per kilo                       |
+| Shop             | "I found a product"        | Checks the link, prepares the quote, buys, receives, ships               | Purchase commission + margin per kilo |
+| Home             | "Deliver to my home"       | Delivery in Gabon (relay point, appointment, home)                       | Margin on delivery                    |
+| Premium          | "Take care of everything"  | Search, comparison, purchase, inspection, packaging, transport, delivery | Higher commission                     |
+| Business (later) | "Supply your business"     | Sourcing, group buying, transport, subscription                          | Commission 5 to 12 % + subscription   |
 
 ## 5. Routes and logistics partners
 
 Principle: master a few routes rather than open many.
 
-| Route | Partner | Status | Why |
-|---|---|---|---|
-| France → Gabon | Solvia Service | Launch | Main market, customer base, purchasing on behalf of customers |
-| Dakar → Gabon | Samba Transit | Phase 2 | Better margin per kilo, collaborator on site |
-| Gabon → Dakar | Samba Transit | Phase 2 | Mirror route, returns and shipments |
-| Morocco → Dakar → Gabon | Samba Transit | Later | Potential, to be validated |
-| Abidjan or Conakry → Dakar → Gabon | Samba Transit | Later | Same hub, no additional logistics effort |
+| Route                              | Partner        | Status  | Why                                                           |
+| ---------------------------------- | -------------- | ------- | ------------------------------------------------------------- |
+| France → Gabon                     | Solvia Service | Launch  | Main market, customer base, purchasing on behalf of customers |
+| Dakar → Gabon                      | Samba Transit  | Phase 2 | Better margin per kilo, collaborator on site                  |
+| Gabon → Dakar                      | Samba Transit  | Phase 2 | Mirror route, returns and shipments                           |
+| Morocco → Dakar → Gabon            | Samba Transit  | Later   | Potential, to be validated                                    |
+| Abidjan or Conakry → Dakar → Gabon | Samba Transit  | Later   | Same hub, no additional logistics effort                      |
 
 Customs in Gabon are handled by the freight forwarder, with duties included in its tariffs: Lambano does not charge extra duties. Lambano presents itself as a purchasing intermediary and logistics organiser, without itself promising any customs formalities.
 
@@ -61,37 +61,37 @@ Fixed rate: 1 € = 655,957 FCFA. Costs come from the forwarders' real tariffs; 
 
 ### France → Gabon (Solvia Service)
 
-| Category | Solvia cost | Customer price | Gross margin |
-|---|---|---|---|
-| Standard parcel | 15 €/kg | 18 €/kg | 3 €/kg |
-| Electrical appliance | 18 €/kg | 22 €/kg | 4 €/kg |
-| Bulky parcel | 18 €/kg | 22 €/kg | 4 €/kg |
-| Document / envelope | 30 € | 35 € | 5 € |
-| Item over 200 € | 18 €/kg + 10 % of purchase price | 22 €/kg + 10 % of purchase price | 4 €/kg |
+| Category             | Solvia cost                      | Customer price                   | Gross margin |
+| -------------------- | -------------------------------- | -------------------------------- | ------------ |
+| Standard parcel      | 15 €/kg                          | 18 €/kg                          | 3 €/kg       |
+| Electrical appliance | 18 €/kg                          | 22 €/kg                          | 4 €/kg       |
+| Bulky parcel         | 18 €/kg                          | 22 €/kg                          | 4 €/kg       |
+| Document / envelope  | 30 €                             | 35 €                             | 5 €          |
+| Item over 200 €      | 18 €/kg + 10 % of purchase price | 22 €/kg + 10 % of purchase price | 4 €/kg       |
 
 **Rules:** minimum billing of 1 kg, 0,5 kg increments clearly displayed. The 10 % on value is a cost passed on to the forwarder, never a margin. Transport is at the customer's own risk, and this is stated clearly in the terms and conditions (CGV) and the quote.
 
 ### Dakar → Gabon and mirror route (Samba Transit)
 
-| Route | Cost | Customer price | Gross margin |
-|---|---|---|---|
-| Dakar → Libreville | 5 000 FCFA/kg | 8 000 FCFA/kg | 3 000 FCFA/kg |
-| Libreville → Dakar | 4 500 FCFA/kg | 8 000 FCFA/kg | 3 500 FCFA/kg |
+| Route                         | Cost          | Customer price           | Gross margin           |
+| ----------------------------- | ------------- | ------------------------ | ---------------------- |
+| Dakar → Libreville            | 5 000 FCFA/kg | 8 000 FCFA/kg            | 3 000 FCFA/kg          |
+| Libreville → Dakar            | 4 500 FCFA/kg | 8 000 FCFA/kg            | 3 500 FCFA/kg          |
 | Dakar → Port-Gentil or Moanda | 7 500 FCFA/kg | 10 500 to 11 000 FCFA/kg | 3 000 to 3 500 FCFA/kg |
-| Morocco → Dakar → Libreville | 8 500 FCFA/kg | 12 000 FCFA/kg | 3 500 FCFA/kg |
+| Morocco → Dakar → Libreville  | 8 500 FCFA/kg | 12 000 FCFA/kg           | 3 500 FCFA/kg          |
 
 Tariffs for electrical appliances (9 000 FCFA/kg proposed) and high-value products (9 500 FCFA/kg + 10 %) are to be confirmed with Samba Transit, which only lists a standard tariff. The provinces cost more than Libreville: a separate tariff is needed so as not to lose the margin.
 
 ## 7. Revenue sources
 
-| Source | Starting rule |
-|---|---|
-| Transport margin | See section 6 |
-| Purchase commission | Under 50 €: 5 € minimum; 50 to 150 €: 8 %; 151 to 300 €: 7 %; 301 to 500 €: 6 %; over 500 €: 5 % |
-| Delivery | Libreville 2 000 FCFA (courier 1 500, Lambano 500); Owendo and Akanda 3 000 FCFA (courier 2 000, Lambano 1 000); relay point included |
-| Packaging | 500 to 3 000 FCFA depending on size, reinforced on quote |
-| Processing fee | About 2 % on the payment, minimum 500 FCFA, to cover Mobile Money and transfer fees |
-| B2B (later) | Sourcing commission of 5 to 12 % and Business subscription, for example 50 000 FCFA/month |
+| Source              | Starting rule                                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Transport margin    | See section 6                                                                                                                         |
+| Purchase commission | Under 50 €: 5 € minimum; 50 to 150 €: 8 %; 151 to 300 €: 7 %; 301 to 500 €: 6 %; over 500 €: 5 %                                      |
+| Delivery            | Libreville 2 000 FCFA (courier 1 500, Lambano 500); Owendo and Akanda 3 000 FCFA (courier 2 000, Lambano 1 000); relay point included |
+| Packaging           | 500 to 3 000 FCFA depending on size, reinforced on quote                                                                              |
+| Processing fee      | About 2 % on the payment, minimum 500 FCFA, to cover Mobile Money and transfer fees                                                   |
+| B2B (later)         | Sourcing commission of 5 to 12 % and Business subscription, for example 50 000 FCFA/month                                             |
 
 **Shop example:** a phone at 500 €, 0,4 kg (billed as 1 kg). The customer pays 500 € + 30 € commission + 22 € transport + 50 € value, i.e. 602 €. Lambano pays out 568 € (merchant, forwarder and 10 % of value). Gross margin: 34 €, of which 30 € is commission.
 
@@ -114,12 +114,12 @@ Tariffs for electrical appliances (9 000 FCFA/kg proposed) and high-value produc
 
 ## 10. Organisation
 
-| Role | Duties | Compensation |
-|---|---|---|
-| Founder | Strategy, customers, partners, tariffs, finances, large orders | After expenses are covered |
-| Dakar manager (phase 2) | Reception, inspection, consolidation, handover to the forwarder, reporting | Flat fee 50 000 to 75 000 FCFA/month, possibly 500 to 1 000 FCFA per operation |
-| Gabon agent (relay point) | Reception, sorting, customer contact, handover, delivery | Commission per parcel (for example 1 000 FCFA) and share of delivery, with no high fixed pay at the start |
-| Development | Two developers, 2 to 3 hours per day each | Volunteer for now |
+| Role                      | Duties                                                                     | Compensation                                                                                              |
+| ------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Founder                   | Strategy, customers, partners, tariffs, finances, large orders             | After expenses are covered                                                                                |
+| Dakar manager (phase 2)   | Reception, inspection, consolidation, handover to the forwarder, reporting | Flat fee 50 000 to 75 000 FCFA/month, possibly 500 to 1 000 FCFA per operation                            |
+| Gabon agent (relay point) | Reception, sorting, customer contact, handover, delivery                   | Commission per parcel (for example 1 000 FCFA) and share of delivery, with no high fixed pay at the start |
+| Development               | Two developers, 2 to 3 hours per day each                                  | Volunteer for now                                                                                         |
 
 **Rule:** the founder does not drop off every parcel herself. Travel is replaced by a collection point in France, a relay point in Gabon and agents paid per parcel.
 
@@ -134,10 +134,10 @@ Tariffs for electrical appliances (9 000 FCFA/kg proposed) and high-value produc
 Basket of 100 €, parcel of 2 kg: purchase commission about 8 €, transport margin about 7 € (2 kg × 3,5 €), delivery about 0,50 €. Average gross margin: about 15 € per order.
 
 | Monthly volume | Orders | Monthly gross margin | After tools (100 to 150 €) |
-|---|---|---|---|
-| Launch | 40 | about 600 € | 450 to 500 € |
-| Traction | 100 | about 1 500 € | 1 350 to 1 400 € |
-| Growth | 250 | about 3 900 € | 3 750 € |
+| -------------- | ------ | -------------------- | -------------------------- |
+| Launch         | 40     | about 600 €          | 450 to 500 €               |
+| Traction       | 100    | about 1 500 €        | 1 350 to 1 400 €           |
+| Growth         | 250    | about 3 900 €        | 3 750 €                    |
 
 **Honest reading:** at first, the business brings in little. It is worthwhile if volume grows, if costs stay variable and if the commission tiers are respected. The 2 % processing fee charged to the customer offsets the Mobile Money fees; it is not to be counted as margin.
 
@@ -182,18 +182,18 @@ Realistic timeline with two part-time developers: about 4 to 5 months for the co
 
 ## 15. Risks and protection rules
 
-| Risk | Rule |
-|---|---|
-| Loss, breakage, theft | Transport at the customer's own risk, written in the terms and conditions (CGV) and repeated in the quote; optional insurance to be studied later |
-| Restricted products | No written list at Solvia: cautious list (standalone batteries, liquids, aerosols, flammables as a warning) and question asked to Solvia before purchase |
-| Weight discrepancy | Under 10 %: actual weight billed; above: new quote and top-up before shipping |
-| Disputes | Defined flow: qualification (Lambano error, merchant, transport, customer request), decision, evidence kept |
-| Cash flow | Never advance money for a customer; the customer pays before the purchase |
-| Dependence on one forwarder | Keep a second forwarder in reserve per route |
-| Unknown margin | Net margin calculation per order from the pilot onwards |
-| Legal status | Auto-entreprise (sole trader): turnover ceilings and accounting treatment of purchases on behalf of third parties to be checked with an accountant |
-| Trade name | Check the name "Lambano Connect" with the accountant before going live |
-| Personal data | GDPR, limited retention, deletion on request |
+| Risk                        | Rule                                                                                                                                                     |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Loss, breakage, theft       | Transport at the customer's own risk, written in the terms and conditions (CGV) and repeated in the quote; optional insurance to be studied later        |
+| Restricted products         | No written list at Solvia: cautious list (standalone batteries, liquids, aerosols, flammables as a warning) and question asked to Solvia before purchase |
+| Weight discrepancy          | Under 10 %: actual weight billed; above: new quote and top-up before shipping                                                                            |
+| Disputes                    | Defined flow: qualification (Lambano error, merchant, transport, customer request), decision, evidence kept                                              |
+| Cash flow                   | Never advance money for a customer; the customer pays before the purchase                                                                                |
+| Dependence on one forwarder | Keep a second forwarder in reserve per route                                                                                                             |
+| Unknown margin              | Net margin calculation per order from the pilot onwards                                                                                                  |
+| Legal status                | Auto-entreprise (sole trader): turnover ceilings and accounting treatment of purchases on behalf of third parties to be checked with an accountant       |
+| Trade name                  | Check the name "Lambano Connect" with the accountant before going live                                                                                   |
+| Personal data               | GDPR, limited retention, deletion on request                                                                                                             |
 
 ### What Lambano must not become
 
@@ -206,13 +206,13 @@ Realistic timeline with two part-time developers: about 4 to 5 months for the co
 
 ## 16. Roadmap
 
-| Phase | Period | Objective | Exit criterion |
-|---|---|---|---|
-| 0. Manual pilot | Now | 10 to 20 customers via WhatsApp, form and spreadsheet on France → Gabon | Net margin per order known, first edge cases recorded |
-| 1. Application | About 4 to 6 months | Launch of Lambano Connect, 100 to 150 orders over 3 months | At least 30 paid orders in 6 weeks, disputes under 5 % |
-| 2. Dakar → Gabon | After phase 1 | Opening with tariffs per zone, collaborator in Dakar | 60 to 80 kg per month |
-| 3. Business | Then | Subscription and quotes for professionals | 5 to 10 recurring professional customers |
-| 4. Expansion | 2027 and beyond | Congo, Côte d'Ivoire, Cameroon, depending on volume | Stable volume and negotiated tariffs |
+| Phase            | Period              | Objective                                                               | Exit criterion                                         |
+| ---------------- | ------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------ |
+| 0. Manual pilot  | Now                 | 10 to 20 customers via WhatsApp, form and spreadsheet on France → Gabon | Net margin per order known, first edge cases recorded  |
+| 1. Application   | About 4 to 6 months | Launch of Lambano Connect, 100 to 150 orders over 3 months              | At least 30 paid orders in 6 weeks, disputes under 5 % |
+| 2. Dakar → Gabon | After phase 1       | Opening with tariffs per zone, collaborator in Dakar                    | 60 to 80 kg per month                                  |
+| 3. Business      | Then                | Subscription and quotes for professionals                               | 5 to 10 recurring professional customers               |
+| 4. Expansion     | 2027 and beyond     | Congo, Côte d'Ivoire, Cameroon, depending on volume                     | Stable volume and negotiated tariffs                   |
 
 ## 17. Open points
 

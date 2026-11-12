@@ -81,7 +81,7 @@ issue 1  "Initialiser le monorepo Turborepo (api, web, mobile, shared)" "type: c
 issue 2  "CI : lint, typecheck et tests avec filtres par chemin" "type: chore,area: infra,prio: must" "$M1" 02-ci
 issue 3  "Dockerfile + docker-compose.prod.yml pour l'API" "type: chore,area: infra,prio: should" "$M1" 03-docker
 issue 4  "Projets Vercel pour apps/web et apps/api + déploiements de preview" "type: chore,area: infra,prio: must" "$M1" 04-vercel
-issue 5  "Neon Postgres : projet, branches par PR, choix de l'ORM (Drizzle ou Prisma) + première migration" "type: chore,area: api,prio: must" "$M1" 05-neon
+issue 5  "Neon Postgres : projet, branches par PR, Drizzle ORM + postgres.js et première migration" "type: chore,area: api,prio: must" "$M1" 05-neon
 issue 6  "Better-Auth : connexion e-mail/téléphone, rôles (client, opérateur, admin) et table de sessions unifiée" "type: story,area: api,prio: must" "$M1" 06-auth
 issue 7  "Bucket Cloudflare R2 + URL présignées d'upload (WebP < 200 Ko)" "type: story,area: api,prio: must" "$M1" 07-r2
 issue 8  "Squelette de l'app Expo + build de preview EAS + coquille de navigation" "type: story,area: mobile,prio: must" "$M1" 08-expo

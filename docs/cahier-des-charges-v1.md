@@ -6,13 +6,13 @@
 
 **Version 1.0 — Product vision, functional architecture, MVP and roadmap**
 
-| Document | |
-|---|---|
-| Product | Lambano Connect |
-| Nature | Digital platform for commerce, sourcing, intermediation and logistics between Europe and Africa |
-| Modules | Connect / Shop / Business / Logistics / Account / Admin |
-| Audiences | Individuals, businesses, suppliers, logistics partners, Lambano team |
-| Priority | Build a modular architecture that allows services to be launched progressively |
+| Document  |                                                                                                 |
+| --------- | ----------------------------------------------------------------------------------------------- |
+| Product   | Lambano Connect                                                                                 |
+| Nature    | Digital platform for commerce, sourcing, intermediation and logistics between Europe and Africa |
+| Modules   | Connect / Shop / Business / Logistics / Account / Admin                                         |
+| Audiences | Individuals, businesses, suppliers, logistics partners, Lambano team                            |
+| Priority  | Build a modular architecture that allows services to be launched progressively                  |
 
 ## 1. Lambano Connect vision
 
@@ -26,15 +26,15 @@ A user must be able to move from one service to another without re-creating thei
 
 ### Target functional architecture
 
-| Module | Role | Priority |
-|---|---|---|
-| Lambano Connect | Account, dashboard, navigation, notifications, document center | MVP |
-| Lambano Shop | Product search/purchase and order management | V1 |
-| Lambano Business | B2B sourcing, supplier tenders, negotiation and intermediation | V2 |
-| Lambano Logistics | Transport, freight forwarding, parcel tracking and delivery | MVP / V1 |
-| Lambano Account | Profile, addresses, payment methods, invoices and preferences | MVP |
-| Lambano Admin | Operational back office and overall management | MVP |
-| AI & Automation | Assistants, recommendations, task automation | V2/V3 |
+| Module            | Role                                                           | Priority |
+| ----------------- | -------------------------------------------------------------- | -------- |
+| Lambano Connect   | Account, dashboard, navigation, notifications, document center | MVP      |
+| Lambano Shop      | Product search/purchase and order management                   | V1       |
+| Lambano Business  | B2B sourcing, supplier tenders, negotiation and intermediation | V2       |
+| Lambano Logistics | Transport, freight forwarding, parcel tracking and delivery    | MVP / V1 |
+| Lambano Account   | Profile, addresses, payment methods, invoices and preferences  | MVP      |
+| Lambano Admin     | Operational back office and overall management                 | MVP      |
+| AI & Automation   | Assistants, recommendations, task automation                   | V2/V3    |
 
 Connect/Account →
 
@@ -50,43 +50,43 @@ Connect/Account →
 
 ## 3. Product scope
 
-| Included | Not a priority at launch |
-|---|---|
-| User and company accounts | Marketplace fully open to all sellers |
-| Sourcing requests | Autonomous AI making commercial decisions |
-| Supplier management | Credit / purchase financing |
-| Quotes and proposals | Quality or delivery guarantee |
-| Orders and documents | Full ERP-grade accounting |
-| Transport and tracking | International rollout of all carriers from day one |
-| Payment of Lambano fees | Complex financial wallet |
-| Lambano back office | 100% automation without human validation |
+| Included                  | Not a priority at launch                           |
+| ------------------------- | -------------------------------------------------- |
+| User and company accounts | Marketplace fully open to all sellers              |
+| Sourcing requests         | Autonomous AI making commercial decisions          |
+| Supplier management       | Credit / purchase financing                        |
+| Quotes and proposals      | Quality or delivery guarantee                      |
+| Orders and documents      | Full ERP-grade accounting                          |
+| Transport and tracking    | International rollout of all carriers from day one |
+| Payment of Lambano fees   | Complex financial wallet                           |
+| Lambano back office       | 100% automation without human validation           |
 
 ## 4. Users and roles
 
-| Role | Main rights |
-|---|---|
-| Individual customer | Shop, orders, tracking, documents, profile |
-| Business customer | Business, sourcing requests, proposals, orders, documents, invoices |
-| Lambano administrator | Full back-office access |
-| Lambano operator | Management of missions and operations according to permissions |
-| Sourcing agent | Supplier search, quote requests, offer collection |
-| Supplier | Profile, received requests, quotes, documents, orders |
-| Freight forwarder / logistics partner | Assigned transport files, documents, statuses, tracking |
+| Role                                  | Main rights                                                         |
+| ------------------------------------- | ------------------------------------------------------------------- |
+| Individual customer                   | Shop, orders, tracking, documents, profile                          |
+| Business customer                     | Business, sourcing requests, proposals, orders, documents, invoices |
+| Lambano administrator                 | Full back-office access                                             |
+| Lambano operator                      | Management of missions and operations according to permissions      |
+| Sourcing agent                        | Supplier search, quote requests, offer collection                   |
+| Supplier                              | Profile, received requests, quotes, documents, orders               |
+| Freight forwarder / logistics partner | Assigned transport files, documents, statuses, tracking             |
 
 Permissions must be enforced server-side, not merely hidden in the interface.
 
 ## 5. Overall navigation architecture
 
-| Main navigation | Content |
-|---|---|
-| Home | Summary of services and quick access |
-| Shop | Products, cart, orders |
-| Business | New request, missions, proposals, suppliers |
-| Logistics | Shipments, tracking, history |
-| Messages | Conversations with Lambano and authorized partners |
-| Documents | Quotes, invoices, contracts, proofs, transport documents |
-| Notifications | Alerts and actions to take |
-| Account | Profile, company, addresses, preferences, security |
+| Main navigation | Content                                                  |
+| --------------- | -------------------------------------------------------- |
+| Home            | Summary of services and quick access                     |
+| Shop            | Products, cart, orders                                   |
+| Business        | New request, missions, proposals, suppliers              |
+| Logistics       | Shipments, tracking, history                             |
+| Messages        | Conversations with Lambano and authorized partners       |
+| Documents       | Quotes, invoices, contracts, proofs, transport documents |
+| Notifications   | Alerts and actions to take                               |
+| Account         | Profile, company, addresses, preferences, security       |
 
 ## 6. Lambano Shop
 
@@ -138,33 +138,33 @@ Lambano Business is a B2B intermediation and sourcing service. Lambano is not th
 
 ### Business request fields
 
-| Field | Example |
-|---|---|
-| Product | Shoes, furniture, equipment, packaging… |
-| Quantity | 500 units |
-| Target budget | Indicative amount |
-| Purchase country | France, China, Turkey… |
-| Destination country | Gabon, Senegal… |
-| Desired lead time | Date / lead time |
-| Specifications | Dimensions, materials, colors, standards… |
-| Documents | Specification document, photos, references |
-| Status | Draft (Brouillon) / Qualification (Qualification) / Sourcing (Sourcing) / Offers (Offres) / Proposal (Proposition) / Ordered (Commandé) / Shipped (Expédié) / Completed (Terminé) |
+| Field               | Example                                                                                                                                                                           |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Product             | Shoes, furniture, equipment, packaging…                                                                                                                                           |
+| Quantity            | 500 units                                                                                                                                                                         |
+| Target budget       | Indicative amount                                                                                                                                                                 |
+| Purchase country    | France, China, Turkey…                                                                                                                                                            |
+| Destination country | Gabon, Senegal…                                                                                                                                                                   |
+| Desired lead time   | Date / lead time                                                                                                                                                                  |
+| Specifications      | Dimensions, materials, colors, standards…                                                                                                                                         |
+| Documents           | Specification document, photos, references                                                                                                                                        |
+| Status              | Draft (Brouillon) / Qualification (Qualification) / Sourcing (Sourcing) / Offers (Offres) / Proposal (Proposition) / Ordered (Commandé) / Shipped (Expédié) / Completed (Terminé) |
 
 ### Offer comparator
 
 The client must be able to compare offers in a single interface.
 
-| Element | Display |
-|---|---|
-| Supplier | Name + verified status |
-| Product price | Amount + currency |
-| MOQ | Minimum quantity |
-| Lead time | Production / availability |
-| Transport | Separate estimate |
-| Taxes / duties | Separate estimate if available |
-| Lambano fees | Separate line |
-| Estimated total | Transparent total |
-| Remarks | Lambano notes |
+| Element         | Display                        |
+| --------------- | ------------------------------ |
+| Supplier        | Name + verified status         |
+| Product price   | Amount + currency              |
+| MOQ             | Minimum quantity               |
+| Lead time       | Production / availability      |
+| Transport       | Separate estimate              |
+| Taxes / duties  | Separate estimate if available |
+| Lambano fees    | Separate line                  |
+| Estimated total | Transparent total              |
+| Remarks         | Lambano notes                  |
 
 ### Invoicing rule
 
@@ -188,17 +188,17 @@ This module centralizes transport and delivery. It can be used after a Shop orde
 - Customer notifications.
 - Proof of delivery.
 
-| Standard status | Description |
-|---|---|
-| To prepare (À préparer) | File created |
-| In preparation (En préparation) | Goods being prepared |
-| Shipped (Expédié) | Departure confirmed |
-| In transit (En transit) | Transport in progress |
-| Arrived (Arrivé) | Arrival in country / at hub |
-| In customs (En douane) | Formalities in progress |
-| Out for delivery (En livraison) | Last mile |
-| Delivered (Livré) | Proof of delivery recorded |
-| Incident (Incident) | Issue requiring action |
+| Standard status                 | Description                 |
+| ------------------------------- | --------------------------- |
+| To prepare (À préparer)         | File created                |
+| In preparation (En préparation) | Goods being prepared        |
+| Shipped (Expédié)               | Departure confirmed         |
+| In transit (En transit)         | Transport in progress       |
+| Arrived (Arrivé)                | Arrival in country / at hub |
+| In customs (En douane)          | Formalities in progress     |
+| Out for delivery (En livraison) | Last mile                   |
+| Delivered (Livré)               | Proof of delivery recorded  |
+| Incident (Incident)             | Issue requiring action      |
 
 ## 9. Lambano Account
 
@@ -217,39 +217,39 @@ This module centralizes transport and delivery. It can be used after a Shop orde
 
 The back office is Lambano's operational hub.
 
-| Section | Functions |
-|---|---|
-| Dashboard | Revenue, missions, orders, shipments, alerts, KPIs |
-| Customers | Records, history, documents, status |
-| Companies | B2B records, requests, missions, invoicing |
-| Business missions | Pipeline, tasks, offers, negotiation, closure |
-| Suppliers | Supplier database, verification, history |
-| Shop | Products, orders, customers |
-| Logistics | Shipments, partners, incidents |
-| Invoicing | Lambano fees, invoices, payment statuses |
-| Documents | Contracts, quotes, supporting documents, archives |
-| Messages | Conversations and follow-up |
-| Users & rights | Roles, permissions, access |
-| Settings | Commissions, statuses, notifications, categories |
+| Section           | Functions                                          |
+| ----------------- | -------------------------------------------------- |
+| Dashboard         | Revenue, missions, orders, shipments, alerts, KPIs |
+| Customers         | Records, history, documents, status                |
+| Companies         | B2B records, requests, missions, invoicing         |
+| Business missions | Pipeline, tasks, offers, negotiation, closure      |
+| Suppliers         | Supplier database, verification, history           |
+| Shop              | Products, orders, customers                        |
+| Logistics         | Shipments, partners, incidents                     |
+| Invoicing         | Lambano fees, invoices, payment statuses           |
+| Documents         | Contracts, quotes, supporting documents, archives  |
+| Messages          | Conversations and follow-up                        |
+| Users & rights    | Roles, permissions, access                         |
+| Settings          | Commissions, statuses, notifications, categories   |
 
 ### Business pipeline
 
 Recommended Kanban view:
 
-| Column | Main action |
-|---|---|
-| New requests (Nouvelles demandes) | Qualify |
-| Qualification (Qualification) | Validate the need |
-| Mandate to sign (Mandat à signer) | Get the terms accepted |
-| Sourcing (Sourcing) | Search / contact |
-| Offers received (Offres reçues) | Compare / verify |
-| Negotiation (Négociation) | Optimize terms |
-| Client proposal (Proposition client) | Send the options |
-| Order (Commande) | Track the sale |
-| Logistics (Logistique) | Track transport |
-| Completed (Terminé) | Archive |
-| Dispute (Litige) | Handle an issue |
-| Cancelled (Annulé) | Close with reason |
+| Column                               | Main action            |
+| ------------------------------------ | ---------------------- |
+| New requests (Nouvelles demandes)    | Qualify                |
+| Qualification (Qualification)        | Validate the need      |
+| Mandate to sign (Mandat à signer)    | Get the terms accepted |
+| Sourcing (Sourcing)                  | Search / contact       |
+| Offers received (Offres reçues)      | Compare / verify       |
+| Negotiation (Négociation)            | Optimize terms         |
+| Client proposal (Proposition client) | Send the options       |
+| Order (Commande)                     | Track the sale         |
+| Logistics (Logistique)               | Track transport        |
+| Completed (Terminé)                  | Archive                |
+| Dispute (Litige)                     | Handle an issue        |
+| Cancelled (Annulé)                   | Close with reason      |
 
 ## 11. Supplier portal
 
@@ -269,12 +269,12 @@ A supplier must only see the requests, documents and conversations assigned to t
 
 For the Business MVP, Lambano acts as an intermediary and must neither advance the cost of the goods nor take ownership of the stock.
 
-| Flow | MVP |
-|---|---|
-| Company → Supplier | Direct payment between the parties |
-| Company → Lambano | Payment of intermediation / service fees |
+| Flow                           | MVP                                                    |
+| ------------------------------ | ------------------------------------------------------ |
+| Company → Supplier             | Direct payment between the parties                     |
+| Company → Lambano              | Payment of intermediation / service fees               |
 | Transport / freight forwarding | Invoiced according to the partner and the chosen model |
-| Lambano → Supplier | No payment for goods in the MVP model |
+| Lambano → Supplier             | No payment for goods in the MVP model                  |
 
 Payment methods must be designed as an interchangeable service so that a suitable PSP can be integrated later.
 
@@ -306,23 +306,23 @@ A customer must not automatically gain access to a supplier's direct contact det
 
 ## 15. Data model — initial baseline
 
-| Entity | Main relations |
-|---|---|
-| User | Company, roles, sessions, notifications |
-| Company | Users, missions, orders, invoices, documents |
-| Product | Category, supplier, orders |
-| Order | Customer, products, payment, shipment |
-| BusinessRequest | Company, mission, documents |
-| BusinessMission | Request, suppliers, offers, proposal, order |
-| Supplier | Offers, missions, documents, messages |
-| SupplierOffer | Mission, supplier, price, lead times, terms |
-| Proposal | Mission, selected offers, Lambano fees |
-| Shipment | Order/Mission, freight forwarder, events |
-| Invoice | Company/User, mission/order, line items, payment |
-| Document | User/Company/Mission/Order/Shipment |
-| Message | Conversation, users, attachments |
-| Notification | User, event, read/unread status |
-| AuditLog | User, action, object, date |
+| Entity          | Main relations                                   |
+| --------------- | ------------------------------------------------ |
+| User            | Company, roles, sessions, notifications          |
+| Company         | Users, missions, orders, invoices, documents     |
+| Product         | Category, supplier, orders                       |
+| Order           | Customer, products, payment, shipment            |
+| BusinessRequest | Company, mission, documents                      |
+| BusinessMission | Request, suppliers, offers, proposal, order      |
+| Supplier        | Offers, missions, documents, messages            |
+| SupplierOffer   | Mission, supplier, price, lead times, terms      |
+| Proposal        | Mission, selected offers, Lambano fees           |
+| Shipment        | Order/Mission, freight forwarder, events         |
+| Invoice         | Company/User, mission/order, line items, payment |
+| Document        | User/Company/Mission/Order/Shipment              |
+| Message         | Conversation, users, attachments                 |
+| Notification    | User, event, read/unread status                  |
+| AuditLog        | User, action, object, date                       |
 
 ## 16. API and technical architecture
 
@@ -342,19 +342,19 @@ Developers should favor a modular, API-first architecture.
 
 ## 17. Indicative business API
 
-| Domain | Indicative endpoints |
-|---|---|
-| Auth | `/auth/register`, `/auth/login`, `/auth/refresh` |
-| Users | `/users`, `/users/me` |
-| Companies | `/companies`, `/companies/:id` |
-| Shop | `/products`, `/cart`, `/orders` |
-| Business | `/business/requests`, `/business/missions`, `/business/offers` |
-| Suppliers | `/suppliers`, `/suppliers/:id` |
-| Logistics | `/shipments`, `/shipments/:id/events` |
-| Documents | `/documents` |
-| Messages | `/conversations`, `/messages` |
-| Payments | `/payments`, `/invoices` |
-| Notifications | `/notifications` |
+| Domain        | Indicative endpoints                                           |
+| ------------- | -------------------------------------------------------------- |
+| Auth          | `/auth/register`, `/auth/login`, `/auth/refresh`               |
+| Users         | `/users`, `/users/me`                                          |
+| Companies     | `/companies`, `/companies/:id`                                 |
+| Shop          | `/products`, `/cart`, `/orders`                                |
+| Business      | `/business/requests`, `/business/missions`, `/business/offers` |
+| Suppliers     | `/suppliers`, `/suppliers/:id`                                 |
+| Logistics     | `/shipments`, `/shipments/:id/events`                          |
+| Documents     | `/documents`                                                   |
+| Messages      | `/conversations`, `/messages`                                  |
+| Payments      | `/payments`, `/invoices`                                       |
+| Notifications | `/notifications`                                               |
 
 ## 18. Security and compliance
 
@@ -402,16 +402,16 @@ Reference visual direction: existing Lambano Connect identity, predominantly bla
 
 ## 21. Notifications
 
-| Event | Customer | Lambano | Supplier |
-|---|---|---|---|
-| New request | ✓ | ✓ | — |
-| New supplier offer | — | ✓ | — |
-| Proposal ready | ✓ | ✓ | — |
-| Customer action required | ✓ | ✓ | — |
-| Order confirmed | ✓ | ✓ | ✓ |
-| Shipment | ✓ | ✓ | — |
-| Logistics incident | ✓ | ✓ | As needed |
-| Mission completed | ✓ | ✓ | — |
+| Event                    | Customer | Lambano | Supplier  |
+| ------------------------ | -------- | ------- | --------- |
+| New request              | ✓        | ✓       | —         |
+| New supplier offer       | —        | ✓       | —         |
+| Proposal ready           | ✓        | ✓       | —         |
+| Customer action required | ✓        | ✓       | —         |
+| Order confirmed          | ✓        | ✓       | ✓         |
+| Shipment                 | ✓        | ✓       | —         |
+| Logistics incident       | ✓        | ✓       | As needed |
+| Mission completed        | ✓        | ✓       | —         |
 
 ## 22. States and transitions
 
@@ -425,34 +425,34 @@ Statuses must be managed as centralized business values to avoid inconsistencies
 
 ## 23. Recommended MVP
 
-| Feature | Priority |
-|---|---|
-| Authentication + accounts | P0 |
-| Dashboard | P0 |
-| Lambano Business — requests | P0 |
-| Lambano Business — missions / pipeline | P0 |
-| Suppliers + offers | P0 |
-| Comparative proposals | P0 |
-| Lambano fees + invoicing | P0 |
-| Documents | P0 |
-| Messaging | P0 |
-| Notifications | P0 |
-| Logistics — manual tracking / events | P0 |
-| Shop catalog + cart + order | P1 |
-| Advanced integrated payment | P1 |
-| Automatic carrier tracking | P1 |
-| Native mobile app | P2 |
-| AI sourcing | P2 |
+| Feature                                | Priority |
+| -------------------------------------- | -------- |
+| Authentication + accounts              | P0       |
+| Dashboard                              | P0       |
+| Lambano Business — requests            | P0       |
+| Lambano Business — missions / pipeline | P0       |
+| Suppliers + offers                     | P0       |
+| Comparative proposals                  | P0       |
+| Lambano fees + invoicing               | P0       |
+| Documents                              | P0       |
+| Messaging                              | P0       |
+| Notifications                          | P0       |
+| Logistics — manual tracking / events   | P0       |
+| Shop catalog + cart + order            | P1       |
+| Advanced integrated payment            | P1       |
+| Automatic carrier tracking             | P1       |
+| Native mobile app                      | P2       |
+| AI sourcing                            | P2       |
 
 ## 24. Product roadmap
 
-| Phase | Objective |
-|---|---|
-| Phase 0 | UX, architecture, database, design system, business rules |
+| Phase         | Objective                                                                        |
+| ------------- | -------------------------------------------------------------------------------- |
+| Phase 0       | UX, architecture, database, design system, business rules                        |
 | Phase 1 — MVP | Account + Business + suppliers + documents + invoicing + basic logistics + admin |
-| Phase 2 | Shop + payment + carrier tracking + messaging improvements |
-| Phase 3 | Automation + AI + recommendations + mobile experience |
-| Phase 4 | Marketplace / partners / geographic expansion, subject to business validation |
+| Phase 2       | Shop + payment + carrier tracking + messaging improvements                       |
+| Phase 3       | Automation + AI + recommendations + mobile experience                            |
+| Phase 4       | Marketplace / partners / geographic expansion, subject to business validation    |
 
 ## 25. MVP acceptance criteria
 

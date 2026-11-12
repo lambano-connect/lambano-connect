@@ -1,0 +1,14 @@
+import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
+import * as schema from "./schema";
+
+export function createDb(connectionString = process.env.DATABASE_URL) {
+  if (!connectionString) {
+    throw new Error("DATABASE_URL est requis pour initialiser la connexion PostgreSQL");
+  }
+  const client = postgres(connectionString, { prepare: false });
+  return drizzle(client, { schema });
+}
+
+export type Database = ReturnType<typeof createDb>;
+export * from "./schema";

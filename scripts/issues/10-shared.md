@@ -1,8 +1,11 @@
 ## Contexte
+
 Source unique de vérité pour les statuts, les devises, le catalogue et la validation, partagée par l'API, le web et le mobile. Les statuts et les tarifs ne doivent jamais être codés en dur dans les écrans.
 
 ## Tâches
+
 **Statuts de commande** (10 états principaux, libellé côté client / étape interne) :
+
 1. `Demande reçue` / `Demande reçue`
 2. `Devis prêt` / `Devis envoyé`
 3. `Paiement en cours de vérification` / `Devis accepté, paiement en attente de confirmation`
@@ -24,11 +27,13 @@ Source unique de vérité pour les statuts, les devises, le catalogue et la vali
 - [ ] Énumération des modes de réception : point relais, rendez-vous livreur (Libreville), livraison à domicile. Les prix proviennent des tarifs configurables (A6), jamais du code partagé
 
 ## Critères d'acceptation
+
 - [ ] Tests unitaires : `12 500 FCFA` -> `19,06 €` (exemple du brief) et conversion inverse selon l'arrondi documenté ; le formatage correspond exactement au brief
 - [ ] Une transition invalide (ex. `Demande reçue` -> `Livrée`) est rejetée par le validateur
 - [ ] Le paquet `packages/shared` est importé par `api`, `web` et `mobile` sans duplication d'énumérations
 
 ## Sources
+
 - [Périmètre du MVP (MVP_SCOPE)](https://github.com/lambano-connect/lambano-connect/blob/main/docs/MVP_SCOPE.md) synchro catalogue, panier
 - [Brief designer UI/UX](https://github.com/lambano-connect/lambano-connect/blob/main/docs/designer-brief.md) §3 format des devises, §5 C3/C4/C9, §7 statuts
 - [Business model 2026](https://github.com/lambano-connect/lambano-connect/blob/main/docs/business-model-2026.md) §6 taux fixe, §8 parcours client
