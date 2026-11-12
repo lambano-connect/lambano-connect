@@ -17,10 +17,11 @@ Conformément à l'[ADR 0002 — Architecture AI-Ready : Omnibox C3, Generative 
 - [x] Définir l'union discriminée `AiUiCardPayloadSchema` (`product_card`, `provisional_quote_card`, `order_tracking_card`, `weight_anomaly_alert_card`) pour un rendu natif sur Web (Radix UI) et Mobile (RN Reusables)
 - [x] Implémenter `classifyOmniboxInput(rawInput)` pour router immédiatement une URL collée vers `parse_product_url` sans consommer de jetons LLM
 
-**2. Branchement dans `apps/api` (Sprint 2 / Sprint 3)**
+**2. Branchement dans `apps/api` avec `@nestjs/mcp` et conformité RGPD (Sprint 2 / Sprint 3)**
 
-- [ ] Valider avec le Tech Lead / PO le SDK d'exécution (`@modelcontextprotocol/sdk` + `Vercel AI SDK` ou appels REST JSON typés) et le modèle léger d'extraction (`Claude Haiku 4.5` / `Gemini 2.5 Flash` / `GPT-4o-mini`, budget `< 5 €/mois`)
-- [ ] Exposer le registre d'outils MCP sur les services `CatalogProvider`, `PricingEngine` et `OrderService`
+- [ ] Installer le module officiel **`@nestjs/mcp`** + `@modelcontextprotocol/server` dans `apps/api` (compatible nativement avec notre `@nestjs/platform-node` `NodeAdapter` en mode _Streamable HTTP stateless_ et avec les Guards RBAC NestJS)
+- [ ] Configurer le fournisseur LLM en conformité **RGPD (résidence UE — Paris)** : **Mistral AI** (Paris), **Gemini 2.5 Flash via Vertex AI (`europe-west9` Paris)** ou **Claude Haiku 4.5 via AWS Bedrock (`eu-west-3` Paris)**, avec garantie _Zero Data Retention / Zéro entraînement_ et **zéro donnée personnelle (PII)** transmise dans les prompts
+- [ ] Décorer les méthodes de `CatalogProvider`, `PricingEngine` et `OrderService` avec `@Tool({ description, inputSchema })` de `@nestjs/mcp`
 - [ ] Connecter le champ principal de l'écran **`C3` (Omnibox Shopping & Devis)** pour accepter soit un lien direct, soit une requête en langage naturel, avec repli automatique sur le formulaire manuel si l'IA est désactivée
 
 ## Critères d'acceptation
