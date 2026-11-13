@@ -618,6 +618,33 @@ export const PARALLEL_ORDER_STATUSES = [
 
 Both `.claude/skills/drizzle-schema/SKILL.md` and `.claude/skills/mobile-audit/SKILL.md` have been updated to reflect these canonical enums, eliminating legacy naming drifts.
 
+### Official Framework, Component Library & Orchestration Skills (`skills.sh`)
+
+In addition to the 6 domain-specific Lambano Connect skills, 20 official framework, main component library, and orchestration skills from the `skills.sh` registry are installed in `.claude/skills/` (and locked in `skills-lock.json`):
+
+| Skill Directory                       | Source Package (`skills.sh`)   | Target Stack / Responsibility                                                                                                        |
+| :------------------------------------ | :----------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
+| `turborepo`                           | `vercel/turborepo`             | Official Turborepo task pipeline, caching, filtering, and monorepo troubleshooting                                                   |
+| `vercel-react-best-practices`         | `vercel-labs/agent-skills`     | Official React 19 and Next.js 15 App Router performance and SSR optimization guidelines                                              |
+| `vercel-composition-patterns`         | `vercel-labs/agent-skills`     | Scalable React 19 component composition, compound components, and reusable API patterns                                              |
+| `vercel-react-native-skills`          | `vercel-labs/agent-skills`     | React Native 0.88 and Expo performance, list virtualization, and native platform patterns                                            |
+| `next-bundle-optimizer`               | `vercel/next.js`               | Official Next.js client bundle size and initial-load route optimization (critical for 3G networks)                                   |
+| `next-dev-loop`                       | `vercel/next.js`               | Official Next.js runtime verification workflow combining `/_next/mcp` and browser inspection                                         |
+| `shadcn`                              | `shadcn-ui/ui`                 | Official `shadcn/ui` and Radix UI component composition, styling, and CLI workflows                                                  |
+| `expo-overview`                       | `expo/skills`                  | Official Expo SDK 58 entry-point router and shared configuration standards                                                           |
+| `expo-router`                         | `expo/skills`                  | Official Expo Router file-based navigation, stacks, tabs, modals, and form sheets                                                    |
+| `expo-native-ui`                      | `expo/skills`                  | Official Expo native UI patterns, responsive layouts, and platform-appropriate controls                                              |
+| `expo-design-system`                  | `expo/skills`                  | Official Expo design tokens, theme structure, and NativeWind v4 component consistency                                                |
+| `expo-data-fetching`                  | `expo/skills`                  | Official Expo network requests, offline caching, and loading/error screen states                                                     |
+| `eas-app-stores`                      | `expo/skills`                  | Official EAS Build & Submit workflows for Android APK preview and Apple TestFlight                                                   |
+| `better-auth-best-practices`          | `better-auth/skills`           | Official Better-Auth v1.7 server/client configuration, Drizzle adapter, and bearer/session plugins                                   |
+| `better-auth-security-best-practices` | `better-auth/skills`           | Official Better-Auth rate limiting, CSRF protection, trusted origins, and session hardening                                          |
+| `nestjs-best-practices`               | `kadajett/agent-nestjs-skills` | NestJS modular monolith architecture, DI providers, guards, interceptors, and testing patterns                                       |
+| `neon-postgres`                       | `neondatabase/agent-skills`    | Official Neon Serverless PostgreSQL connection pooling, branching, and Drizzle integration                                           |
+| `playwright-cli`                      | `microsoft/playwright-cli`     | Official Microsoft Playwright E2E testing and mobile viewport automation                                                             |
+| `vitest`                              | `antfu/skills`                 | Official Vitest unit/integration testing, mocking, and fast workspace execution                                                      |
+| `chief-of-staff`                      | `mattpocock/skills`            | Subagent orchestration skill ("chief of work" / `chief-of-staff`) for coordinating long-running multi-step goals in a single session |
+
 ---
 
 ## 7. Concrete End-to-End Workflow Integrations
