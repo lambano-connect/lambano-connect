@@ -52,21 +52,27 @@ export class AuthController {
 
   @All("{*path}")
   async handleAuth(@Req() req: RequestWithParsedBody, @Res() res: ServerResponse): Promise<void> {
-    const pathname = new URL(req.url ?? "/api/auth", "http://localhost").pathname;
-    const isSignIn = req.method === "POST" && SIGN_IN_PATHS.has(pathname);
+    const parsedUrl = new URL(req.url ?? "/api/auth", "http://localhost");
+    const normalizedPath = parsedUrl.pathname.replace(/\/+$/, "") || "/";
+    const isSignIn = req.method === "POST" && SIGN_IN_PATHS.has(normalizedPath);
 
     if (!isSignIn) {
       await this.authService.handler(req, res);
       return;
     }
 
-    const identifier = extractLoginIdentifier(pathname, req.body);
-    const ip = extractClientIp(req);
+    if (parsedUrl.pathname !== normalizedPath) {
+      req.url = `${normalizedPath}${parsedUrl.search}`;
+    }
 
-    const preCheck = await this.rateLimiter.checkAllowed(identifier, ip);
+    const identifier = extractLoginIdentifier(normalizedPath, req.body);
+    const ip = extractClientIp(req);
+    const rateLimitContext = await this.authService.resolveLoginRateLimitContext(identifier);
+
+    const preCheck = await this.rateLimiter.checkAllowed(identifier, ip, rateLimitContext);
     if (!preCheck.allowed) {
       await this.auditLog.record({
-        actorUserId: null,
+        actorUserId: rateLimitContext?.userId ?? null,
         action: "auth.login_blocked",
         entityType: "auth",
         entityId: identifier || ip || "unknown",
@@ -92,12 +98,12 @@ export class AuthController {
     await this.authService.handler(req, res);
 
     if (res.statusCode >= 200 && res.statusCode < 300) {
-      await this.rateLimiter.reset(identifier, ip);
+      await this.rateLimiter.reset(identifier, ip, rateLimitContext);
     } else if (res.statusCode === 401) {
-      const updated = await this.rateLimiter.recordFailure(identifier, ip);
+      const updated = await this.rateLimiter.recordFailure(identifier, ip, rateLimitContext);
       if (!updated.allowed) {
         await this.auditLog.record({
-          actorUserId: null,
+          actorUserId: rateLimitContext?.userId ?? null,
           action: "auth.login_blocked",
           entityType: "auth",
           entityId: identifier || ip || "unknown",

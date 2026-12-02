@@ -14,6 +14,8 @@ import {
   type LambanoAuthInstance,
 } from "./auth.config.js";
 import type { AuthenticatedSession } from "./decorators.js";
+import { extractPhoneFromSyntheticEmail, normalizePhoneNumber } from "./phone-auth.plugin.js";
+import type { LoginRateLimitContext } from "./rate-limiter.service.js";
 
 export const AUTH_OPTIONS_TOKEN = Symbol("LAMBANO_AUTH_OPTIONS");
 
@@ -170,6 +172,109 @@ export class AuthService {
       name: updated.name,
       role,
       phone: typeof updated.phone === "string" ? updated.phone : null,
+    };
+  }
+
+  private async findRateLimitUserByEmail(
+    email: string,
+  ): Promise<{ id: string; email: string; phone: string | null } | null> {
+    if (this.db) {
+      const rows = await this.db
+        .select({
+          id: schema.users.id,
+          email: schema.users.email,
+          phone: schema.users.phone,
+        })
+        .from(schema.users)
+        .where(eq(schema.users.email, email))
+        .limit(1);
+      return rows[0] ?? null;
+    }
+
+    const authContext = await this.auth.$context;
+    const found = await authContext.internalAdapter.findUserByEmail(email);
+    const user = found?.user as
+      | (Record<string, unknown> & { id: string; email: string })
+      | undefined;
+    if (!user) return null;
+    return {
+      id: user.id,
+      email: user.email,
+      phone: typeof user.phone === "string" ? user.phone : null,
+    };
+  }
+
+  private async findRateLimitUserByPhone(
+    normalizedPhone: string,
+  ): Promise<{ id: string; email: string; phone: string | null } | null> {
+    if (this.db) {
+      const rows = await this.db
+        .select({
+          id: schema.users.id,
+          email: schema.users.email,
+          phone: schema.users.phone,
+        })
+        .from(schema.users)
+        .where(eq(schema.users.phone, normalizedPhone))
+        .limit(1);
+      return rows[0] ?? null;
+    }
+
+    const authContext = await this.auth.$context;
+    const found = await authContext.adapter.findOne<
+      Record<string, unknown> & { id: string; email: string }
+    >({
+      model: "user",
+      where: [{ field: "phone", value: normalizedPhone }],
+    });
+    if (!found) return null;
+    return {
+      id: found.id,
+      email: found.email,
+      phone: typeof found.phone === "string" ? found.phone : null,
+    };
+  }
+
+  async resolveLoginRateLimitContext(
+    identifier: string,
+  ): Promise<LoginRateLimitContext | undefined> {
+    const trimmed = identifier.trim();
+    if (!trimmed) {
+      return undefined;
+    }
+
+    let user: { id: string; email: string; phone: string | null } | null = null;
+    if (trimmed.includes("@")) {
+      const lowerEmail = trimmed.toLowerCase();
+      user = await this.findRateLimitUserByEmail(lowerEmail);
+      if (!user) {
+        const syntheticPhone = extractPhoneFromSyntheticEmail(lowerEmail);
+        if (syntheticPhone) {
+          user = await this.findRateLimitUserByPhone(syntheticPhone);
+        }
+      }
+    } else {
+      const normalizedPhone = normalizePhoneNumber(trimmed);
+      if (normalizedPhone) {
+        user = await this.findRateLimitUserByPhone(normalizedPhone);
+      }
+    }
+
+    if (!user) {
+      return undefined;
+    }
+
+    const linkedIdentifiers: string[] = [];
+    if (user.email) {
+      linkedIdentifiers.push(user.email);
+    }
+    if (user.phone) {
+      linkedIdentifiers.push(user.phone);
+    }
+
+    return {
+      userId: user.id,
+      linkedIdentifiers,
     };
   }
 }

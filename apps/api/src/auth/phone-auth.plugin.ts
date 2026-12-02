@@ -35,6 +35,17 @@ export function buildSyntheticPhoneEmail(normalizedPhone: string): string {
   return `${digits}@${PHONE_SYNTHETIC_EMAIL_DOMAIN}`;
 }
 
+export function extractPhoneFromSyntheticEmail(email: string): string | null {
+  const trimmed = email.trim().toLowerCase();
+  const atIndex = trimmed.indexOf("@");
+  if (atIndex <= 0) return null;
+  const localPart = trimmed.slice(0, atIndex);
+  const domain = trimmed.slice(atIndex + 1);
+  if (domain !== PHONE_SYNTHETIC_EMAIL_DOMAIN) return null;
+  if (!/^\d+$/.test(localPart)) return null;
+  return normalizePhoneNumber(localPart) ?? normalizePhoneNumber(`+${localPart}`);
+}
+
 function makeStandardSchema<T>(validator: (input: unknown) => T): StandardSchemaV1<unknown, T> {
   return {
     "~standard": {

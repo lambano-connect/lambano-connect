@@ -1,6 +1,7 @@
 import net from "node:net";
 import tls from "node:tls";
 import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
+import { extractPhoneFromSyntheticEmail, normalizePhoneNumber } from "./phone-auth.plugin.js";
 
 export const MAX_CONSECUTIVE_LOGIN_FAILURES = 10;
 export const LOGIN_BLOCK_DURATION_SECONDS = 900;
@@ -323,10 +324,40 @@ export function normalizeRateLimitIdentifier(identifier: string, ip?: string): s
     return `ip:${ip?.trim() || "unknown"}`;
   }
   if (trimmed.includes("@")) {
+    const syntheticPhone = extractPhoneFromSyntheticEmail(trimmed);
+    if (syntheticPhone) {
+      return `phone:${syntheticPhone}`;
+    }
     return `email:${trimmed}`;
+  }
+  const normalizedPhone = normalizePhoneNumber(trimmed);
+  if (normalizedPhone) {
+    return `phone:${normalizedPhone}`;
   }
   const compact = trimmed.replace(/[\s().-]/g, "");
   return `id:${compact}`;
+}
+
+export interface LoginRateLimitContext {
+  userId?: string | null;
+  linkedIdentifiers?: readonly string[];
+}
+
+function mergeCounterStates(states: readonly RateLimitCounterState[]): RateLimitCounterState {
+  if (states.length === 0) {
+    return { count: 0, ttlSeconds: 0 };
+  }
+  let maxCount = 0;
+  let maxTtlSeconds = 0;
+  for (const state of states) {
+    if (state.count > maxCount) {
+      maxCount = state.count;
+      maxTtlSeconds = state.ttlSeconds;
+    } else if (state.count === maxCount && state.ttlSeconds > maxTtlSeconds) {
+      maxTtlSeconds = state.ttlSeconds;
+    }
+  }
+  return { count: maxCount, ttlSeconds: maxTtlSeconds };
 }
 
 @Injectable()
@@ -365,6 +396,21 @@ export class LoginRateLimiterService {
     return `lambano:auth:login-fail:${normalizeRateLimitIdentifier(identifier, ip)}`;
   }
 
+  private buildKeys(identifier: string, ip?: string, context?: LoginRateLimitContext): string[] {
+    const keys = new Set<string>();
+    keys.add(this.buildKey(identifier, ip));
+    const userId = context?.userId?.trim();
+    if (userId) {
+      keys.add(`lambano:auth:login-fail:user:${userId}`);
+    }
+    for (const linked of context?.linkedIdentifiers ?? []) {
+      if (linked.trim()) {
+        keys.add(this.buildKey(linked, ip));
+      }
+    }
+    return Array.from(keys);
+  }
+
   private formatStatus(state: RateLimitCounterState): LoginRateLimitStatus {
     const failures = state.count;
     const allowed = failures < MAX_CONSECUTIVE_LOGIN_FAILURES;
@@ -380,43 +426,55 @@ export class LoginRateLimiterService {
     };
   }
 
-  async checkAllowed(identifier: string, ip?: string): Promise<LoginRateLimitStatus> {
-    const key = this.buildKey(identifier, ip);
+  async checkAllowed(
+    identifier: string,
+    ip?: string,
+    context?: LoginRateLimitContext,
+  ): Promise<LoginRateLimitStatus> {
+    const keys = this.buildKeys(identifier, ip, context);
     try {
-      const state = await this.primaryStore.getFailureStatus(key);
-      return this.formatStatus(state);
+      const states = await Promise.all(keys.map((key) => this.primaryStore.getFailureStatus(key)));
+      return this.formatStatus(mergeCounterStates(states));
     } catch (error) {
       this.logger.warn(
         `Fallback mémoire pour checkAllowed (${error instanceof Error ? error.message : String(error)})`,
       );
-      const state = await this.fallbackStore.getFailureStatus(key);
-      return this.formatStatus(state);
+      const states = await Promise.all(keys.map((key) => this.fallbackStore.getFailureStatus(key)));
+      return this.formatStatus(mergeCounterStates(states));
     }
   }
 
-  async recordFailure(identifier: string, ip?: string): Promise<LoginRateLimitStatus> {
-    const key = this.buildKey(identifier, ip);
+  async recordFailure(
+    identifier: string,
+    ip?: string,
+    context?: LoginRateLimitContext,
+  ): Promise<LoginRateLimitStatus> {
+    const keys = this.buildKeys(identifier, ip, context);
     try {
-      const state = await this.primaryStore.incrementFailure(key, LOGIN_BLOCK_DURATION_SECONDS);
-      return this.formatStatus(state);
+      const states = await Promise.all(
+        keys.map((key) => this.primaryStore.incrementFailure(key, LOGIN_BLOCK_DURATION_SECONDS)),
+      );
+      return this.formatStatus(mergeCounterStates(states));
     } catch (error) {
       this.logger.warn(
         `Fallback mémoire pour recordFailure (${error instanceof Error ? error.message : String(error)})`,
       );
-      const state = await this.fallbackStore.incrementFailure(key, LOGIN_BLOCK_DURATION_SECONDS);
-      return this.formatStatus(state);
+      const states = await Promise.all(
+        keys.map((key) => this.fallbackStore.incrementFailure(key, LOGIN_BLOCK_DURATION_SECONDS)),
+      );
+      return this.formatStatus(mergeCounterStates(states));
     }
   }
 
-  async reset(identifier: string, ip?: string): Promise<void> {
-    const key = this.buildKey(identifier, ip);
+  async reset(identifier: string, ip?: string, context?: LoginRateLimitContext): Promise<void> {
+    const keys = this.buildKeys(identifier, ip, context);
     try {
-      await this.primaryStore.reset(key);
+      await Promise.all(keys.map((key) => this.primaryStore.reset(key)));
     } catch (error) {
       this.logger.warn(
         `Fallback mémoire pour reset (${error instanceof Error ? error.message : String(error)})`,
       );
-      await this.fallbackStore.reset(key);
+      await Promise.all(keys.map((key) => this.fallbackStore.reset(key)));
     }
   }
 }
