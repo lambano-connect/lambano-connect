@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 export const ORDER_STATUSES = [
   "REQUEST_RECEIVED",
   "QUOTE_READY",
@@ -12,6 +14,7 @@ export const ORDER_STATUSES = [
 ] as const;
 
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
+export const OrderStatusSchema = z.enum(ORDER_STATUSES);
 
 export const PARALLEL_ORDER_STATUSES = [
   "WEIGHT_TOPUP_REQUESTED",
@@ -21,7 +24,9 @@ export const PARALLEL_ORDER_STATUSES = [
 ] as const;
 
 export type ParallelOrderStatus = (typeof PARALLEL_ORDER_STATUSES)[number];
+export const ParallelOrderStatusSchema = z.enum(PARALLEL_ORDER_STATUSES);
 export type AnyOrderStatus = OrderStatus | ParallelOrderStatus;
+export const AnyOrderStatusSchema = z.enum([...ORDER_STATUSES, ...PARALLEL_ORDER_STATUSES]);
 
 export interface StatusMetadata {
   code: AnyOrderStatus;
@@ -105,7 +110,7 @@ export const ORDER_STATUS_META: Record<AnyOrderStatus, StatusMetadata> = {
 export const USER_ROLES = ["client", "operator_fr", "operator_ga", "admin"] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
-const ALLOWED_TRANSITIONS: Record<AnyOrderStatus, readonly AnyOrderStatus[]> = {
+export const ALLOWED_TRANSITIONS: Record<AnyOrderStatus, readonly AnyOrderStatus[]> = {
   REQUEST_RECEIVED: ["QUOTE_READY", "CANCELLED"],
   QUOTE_READY: ["PAYMENT_VERIFICATION", "CANCELLED"],
   PAYMENT_VERIFICATION: ["ORDER_CONFIRMED", "QUOTE_READY", "CANCELLED"],
@@ -127,7 +132,7 @@ export function canTransitionOrderStatus(
   to: AnyOrderStatus,
   role: UserRole = "admin",
 ): boolean {
-  if (!ALLOWED_TRANSITIONS[from].includes(to)) {
+  if (!ALLOWED_TRANSITIONS[from]?.includes(to)) {
     return false;
   }
   if (role === "client") {
@@ -147,6 +152,8 @@ export function canTransitionOrderStatus(
   return true;
 }
 
+export const canTransition = canTransitionOrderStatus;
+
 export const QUOTE_STATUSES = [
   "PENDING_VALIDATION",
   "SENT",
@@ -156,3 +163,32 @@ export const QUOTE_STATUSES = [
 ] as const;
 
 export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
+export const QuoteStatusSchema = z.enum(QUOTE_STATUSES);
+
+export interface QuoteStatusMetadata {
+  code: QuoteStatus;
+  label: string;
+}
+
+export const QUOTE_STATUS_META: Record<QuoteStatus, QuoteStatusMetadata> = {
+  PENDING_VALIDATION: {
+    code: "PENDING_VALIDATION",
+    label: "En attente de validation",
+  },
+  SENT: {
+    code: "SENT",
+    label: "Envoyé",
+  },
+  ACCEPTED: {
+    code: "ACCEPTED",
+    label: "Accepté",
+  },
+  EXPIRED: {
+    code: "EXPIRED",
+    label: "Expiré",
+  },
+  REFUSED: {
+    code: "REFUSED",
+    label: "Refusé",
+  },
+};
