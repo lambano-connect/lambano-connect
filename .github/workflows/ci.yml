@@ -1,0 +1,238 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    outputs:
+      all: ${{ steps.resolve.outputs.all }}
+      web: ${{ steps.resolve.outputs.web }}
+      api: ${{ steps.resolve.outputs.api }}
+      mobile: ${{ steps.resolve.outputs.mobile }}
+      any: ${{ steps.resolve.outputs.any }}
+    steps:
+      - name: Detect PR path filters
+        id: filter
+        if: github.event_name == 'pull_request'
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            web:
+              - 'apps/web/**'
+            api:
+              - 'apps/api/**'
+            mobile:
+              - 'apps/mobile/**'
+            all:
+              - 'packages/shared/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - '.npmrc'
+              - 'turbo.json'
+              - 'biome.json'
+              - 'tsconfig.base.json'
+              - '.github/workflows/**'
+              - 'e2e/**'
+              - 'playwright.config.ts'
+
+      - name: Resolve workspace scope
+        id: resolve
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            ALL=true
+            WEB=true
+            API=true
+            MOBILE=true
+            ANY=true
+          else
+            ALL="${{ steps.filter.outputs.all }}"
+            WEB="${{ steps.filter.outputs.web }}"
+            API="${{ steps.filter.outputs.api }}"
+            MOBILE="${{ steps.filter.outputs.mobile }}"
+            if [ "$ALL" = "true" ] || [ "$WEB" = "true" ] || [ "$API" = "true" ] || [ "$MOBILE" = "true" ]; then
+              ANY=true
+            else
+              ANY=false
+            fi
+          fi
+          {
+            echo "all=$ALL"
+            echo "web=$WEB"
+            echo "api=$API"
+            echo "mobile=$MOBILE"
+            echo "any=$ANY"
+          } >> "$GITHUB_OUTPUT"
+
+  lint:
+    name: lint
+    needs: changes
+    runs-on: ubuntu-latest
+    steps:
+      - name: Skip lint (no relevant workspace changes)
+        if: needs.changes.outputs.any != 'true'
+        run: echo "No relevant workspace files changed; skipping lint."
+
+      - name: Checkout repository
+        if: needs.changes.outputs.any == 'true'
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        if: needs.changes.outputs.any == 'true'
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        if: needs.changes.outputs.any == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Cache Turborepo
+        if: needs.changes.outputs.any == 'true'
+        uses: actions/cache@v4
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.job }}-${{ github.sha }}
+          restore-keys: |
+            turbo-${{ runner.os }}-${{ github.job }}-
+            turbo-${{ runner.os }}-
+
+      - name: Install dependencies
+        if: needs.changes.outputs.any == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Run lint
+        if: needs.changes.outputs.any == 'true'
+        shell: bash
+        run: |
+          if [ "${{ needs.changes.outputs.all }}" = "true" ]; then
+            pnpm lint
+          else
+            FILTERS=""
+            if [ "${{ needs.changes.outputs.web }}" = "true" ]; then FILTERS="$FILTERS --filter=@lambano/web"; fi
+            if [ "${{ needs.changes.outputs.api }}" = "true" ]; then FILTERS="$FILTERS --filter=@lambano/api"; fi
+            if [ "${{ needs.changes.outputs.mobile }}" = "true" ]; then FILTERS="$FILTERS --filter=@lambano/mobile"; fi
+            pnpm exec turbo run lint $FILTERS
+          fi
+
+  typecheck:
+    name: typecheck
+    needs: changes
+    runs-on: ubuntu-latest
+    steps:
+      - name: Skip typecheck (no relevant workspace changes)
+        if: needs.changes.outputs.any != 'true'
+        run: echo "No relevant workspace files changed; skipping typecheck."
+
+      - name: Checkout repository
+        if: needs.changes.outputs.any == 'true'
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        if: needs.changes.outputs.any == 'true'
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        if: needs.changes.outputs.any == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Cache Turborepo
+        if: needs.changes.outputs.any == 'true'
+        uses: actions/cache@v4
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.job }}-${{ github.sha }}
+          restore-keys: |
+            turbo-${{ runner.os }}-${{ github.job }}-
+            turbo-${{ runner.os }}-
+
+      - name: Install dependencies
+        if: needs.changes.outputs.any == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Run typecheck
+        if: needs.changes.outputs.any == 'true'
+        shell: bash
+        run: |
+          if [ "${{ needs.changes.outputs.all }}" = "true" ]; then
+            pnpm exec turbo run typecheck
+          else
+            FILTERS=""
+            if [ "${{ needs.changes.outputs.web }}" = "true" ]; then FILTERS="$FILTERS --filter=@lambano/web"; fi
+            if [ "${{ needs.changes.outputs.api }}" = "true" ]; then FILTERS="$FILTERS --filter=@lambano/api"; fi
+            if [ "${{ needs.changes.outputs.mobile }}" = "true" ]; then FILTERS="$FILTERS --filter=@lambano/mobile"; fi
+            pnpm exec turbo run typecheck $FILTERS
+          fi
+
+  test:
+    name: test
+    needs: changes
+    runs-on: ubuntu-latest
+    steps:
+      - name: Skip test (no relevant workspace changes)
+        if: needs.changes.outputs.any != 'true'
+        run: echo "No relevant workspace files changed; skipping test."
+
+      - name: Checkout repository
+        if: needs.changes.outputs.any == 'true'
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        if: needs.changes.outputs.any == 'true'
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        if: needs.changes.outputs.any == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Cache Turborepo
+        if: needs.changes.outputs.any == 'true'
+        uses: actions/cache@v4
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.job }}-${{ github.sha }}
+          restore-keys: |
+            turbo-${{ runner.os }}-${{ github.job }}-
+            turbo-${{ runner.os }}-
+
+      - name: Install dependencies
+        if: needs.changes.outputs.any == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Run test
+        if: needs.changes.outputs.any == 'true'
+        shell: bash
+        run: |
+          if [ "${{ needs.changes.outputs.all }}" = "true" ]; then
+            pnpm exec turbo run test
+          else
+            FILTERS=""
+            if [ "${{ needs.changes.outputs.web }}" = "true" ]; then FILTERS="$FILTERS --filter=@lambano/web"; fi
+            if [ "${{ needs.changes.outputs.api }}" = "true" ]; then FILTERS="$FILTERS --filter=@lambano/api"; fi
+            if [ "${{ needs.changes.outputs.mobile }}" = "true" ]; then FILTERS="$FILTERS --filter=@lambano/mobile"; fi
+            pnpm exec turbo run test $FILTERS
+          fi
