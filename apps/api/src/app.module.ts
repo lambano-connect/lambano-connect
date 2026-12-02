@@ -12,6 +12,7 @@ import { NotificationsModule } from "./notifications/notifications.module.js";
 import { OrdersModule } from "./orders/orders.module.js";
 import { PaymentsModule } from "./payments/payments.module.js";
 import { PricingModule } from "./pricing/pricing.module.js";
+import { UploadsModule } from "./uploads/uploads.module.js";
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { PricingModule } from "./pricing/pricing.module.js";
     LogisticsModule,
     NotificationsModule,
     AdminModule,
+    UploadsModule,
   ],
   controllers: [HealthController],
   providers: [
