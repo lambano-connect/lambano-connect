@@ -34,7 +34,10 @@ import { InMemoryPaymentsRepository, PAYMENTS_REPOSITORY_TOKEN } from "./payment
 
 const WEBHOOK_SECRET = "integration-webhook-secret-32-chars-ok";
 
-async function createTestApp(options?: { manualPaymentEnabled?: boolean }) {
+async function createTestApp(options?: {
+  manualPaymentEnabled?: boolean;
+  activeGateway?: "mock" | "manual";
+}) {
   const memoryDb: MemoryDB = { user: [], session: [], account: [], verification: [] };
   const auditWriter = new InMemoryAuditLogWriter();
   const uploadsRepo = new InMemoryUploadsRepository();
@@ -90,7 +93,11 @@ async function createTestApp(options?: { manualPaymentEnabled?: boolean }) {
     .overrideProvider(MANUAL_PAYMENT_GATEWAY_TOKEN)
     .useValue(new ManualPaymentGateway(options?.manualPaymentEnabled ?? true))
     .overrideProvider(PAYMENT_GATEWAY_TOKEN)
-    .useValue(new MockPaymentGateway({ defaultScenario: "success", webhookSecret: WEBHOOK_SECRET }))
+    .useValue(
+      options?.activeGateway === "manual"
+        ? new ManualPaymentGateway(options?.manualPaymentEnabled ?? true)
+        : new MockPaymentGateway({ defaultScenario: "success", webhookSecret: WEBHOOK_SECRET }),
+    )
     .compile();
 
   const app = moduleRef.createNestApplication<NestNodeApplication>(new NodeAdapter(), {
@@ -143,8 +150,9 @@ describe("PaymentsModule & Flux Manuel -> Confirmation Admin (#11)", () => {
     orderNumber: string;
     userId: string;
     quoteId?: string;
+    quoteType?: "INITIAL" | "WEIGHT_TOPUP";
     totalFcfa?: number;
-    quoteStatus?: "SENT" | "ACCEPTED" | "EXPIRED";
+    quoteStatus?: "PENDING_VALIDATION" | "SENT" | "ACCEPTED" | "REFUSED" | "EXPIRED";
     expiresAt?: Date;
   }) {
     const now = new Date();
@@ -164,7 +172,7 @@ describe("PaymentsModule & Flux Manuel -> Confirmation Admin (#11)", () => {
       id: params.quoteId ?? `qt_${params.orderId}`,
       orderId: params.orderId,
       version: 1,
-      quoteType: "INITIAL",
+      quoteType: params.quoteType ?? "INITIAL",
       status: params.quoteStatus ?? "SENT",
       totalEurCents: 4500,
       totalFcfa: params.totalFcfa ?? 29518,
@@ -732,5 +740,364 @@ describe("PaymentsModule & Flux Manuel -> Confirmation Admin (#11)", () => {
     } finally {
       await disabledCtx.app.close();
     }
+  });
+
+  it("rejette POST /payments/initiate en mode PAYMENT_GATEWAY=manual (400) sans modifier la commande", async () => {
+    const manualCtx = await createTestApp({ activeGateway: "manual", manualPaymentEnabled: true });
+    try {
+      const signup = await manualCtx.app.inject({
+        method: "POST",
+        url: "/api/auth/sign-up/email",
+        headers: { "content-type": "application/json" },
+        payload: {
+          name: "Client Bypass",
+          email: "client.bypass.manual@lambano.ga",
+          password: "Password123!",
+          cgvAccepted: true,
+        },
+      });
+      expect(signup.statusCode).toBe(200);
+      const token = signup.headers["set-auth-token"] as string;
+      const userId = (signup.json() as { user: { id: string } }).user.id;
+
+      const now = new Date();
+      manualCtx.paymentsRepo.seedOrder({
+        id: "ord_manual_bypass",
+        orderNumber: "LAM-2026-0601",
+        userId,
+        serviceType: "SHOP",
+        status: "QUOTE_READY",
+        parallelStatus: null,
+        recipientName: "Client Bypass",
+        recipientPhone: "+24107000010",
+        createdAt: now,
+        updatedAt: now,
+      });
+      manualCtx.paymentsRepo.seedQuote({
+        id: "qt_manual_bypass",
+        orderId: "ord_manual_bypass",
+        version: 1,
+        quoteType: "INITIAL",
+        status: "SENT",
+        totalEurCents: 4500,
+        totalFcfa: 29518,
+        expiresAt: new Date(Date.now() + 48 * 3600 * 1000),
+        createdAt: now,
+      });
+
+      const res = await manualCtx.app.inject({
+        method: "POST",
+        url: "/payments/initiate",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${token}`,
+        },
+        payload: {
+          orderId: "ord_manual_bypass",
+          method: "airtel",
+          msisdn: "+24107000010",
+          proofObjectKey: "forged/unverified-key.webp",
+        },
+      });
+      expect(res.statusCode).toBe(400);
+      expect(manualCtx.paymentsRepo.orders.get("ord_manual_bypass")?.status).toBe("QUOTE_READY");
+      expect(manualCtx.paymentsRepo.payments.size).toBe(0);
+    } finally {
+      await manualCtx.app.close();
+    }
+  });
+
+  it("rejette POST /payments/initiate sous MockPaymentGateway pour devis REFUSED, PENDING_VALIDATION, WEIGHT_TOPUP et paiement PENDING en double (409)", async () => {
+    const client = await signupAndSetRole({
+      name: "Client Guards",
+      email: "client.guards@lambano.ga",
+      role: "client",
+    });
+
+    seedReadyOrderAndQuote({
+      orderId: "ord_refused",
+      orderNumber: "LAM-2026-0701",
+      userId: client.userId,
+      quoteStatus: "REFUSED",
+    });
+    const refusedRes = await app.inject({
+      method: "POST",
+      url: "/payments/initiate",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${client.token}`,
+      },
+      payload: {
+        orderId: "ord_refused",
+        method: "airtel",
+        msisdn: "+24107000010",
+      },
+    });
+    expect(refusedRes.statusCode).toBe(409);
+    expect(paymentsRepo.orders.get("ord_refused")?.status).toBe("QUOTE_READY");
+
+    seedReadyOrderAndQuote({
+      orderId: "ord_pending_val",
+      orderNumber: "LAM-2026-0702",
+      userId: client.userId,
+      quoteStatus: "PENDING_VALIDATION",
+    });
+    const pendingValRes = await app.inject({
+      method: "POST",
+      url: "/payments/initiate",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${client.token}`,
+      },
+      payload: {
+        orderId: "ord_pending_val",
+        method: "airtel",
+        msisdn: "+24107000010",
+      },
+    });
+    expect(pendingValRes.statusCode).toBe(409);
+    expect(paymentsRepo.orders.get("ord_pending_val")?.status).toBe("QUOTE_READY");
+
+    seedReadyOrderAndQuote({
+      orderId: "ord_topup",
+      orderNumber: "LAM-2026-0703",
+      userId: client.userId,
+      quoteType: "WEIGHT_TOPUP",
+      quoteStatus: "SENT",
+    });
+    const topupRes = await app.inject({
+      method: "POST",
+      url: "/payments/initiate",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${client.token}`,
+      },
+      payload: {
+        orderId: "ord_topup",
+        method: "airtel",
+        msisdn: "+24107000010",
+      },
+    });
+    expect(topupRes.statusCode).toBe(409);
+    expect(paymentsRepo.orders.get("ord_topup")?.status).toBe("QUOTE_READY");
+
+    seedReadyOrderAndQuote({
+      orderId: "ord_dup_pending",
+      orderNumber: "LAM-2026-0704",
+      userId: client.userId,
+      quoteStatus: "SENT",
+    });
+    paymentsRepo.payments.set("pay_existing_pending", {
+      id: "pay_existing_pending",
+      orderId: "ord_dup_pending",
+      quoteId: "qt_ord_dup_pending",
+      method: "AIRTEL_MONEY",
+      gateway: "MOCK",
+      amountFcfa: 29518,
+      transactionReference: "LAM-2026-0704-1",
+      payerPhone: "+24107000010",
+      status: "PENDING",
+      confirmedByUserId: null,
+      confirmedAt: null,
+      rejectionReason: null,
+      createdAt: new Date(),
+    });
+    const dupRes = await app.inject({
+      method: "POST",
+      url: "/payments/initiate",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${client.token}`,
+      },
+      payload: {
+        orderId: "ord_dup_pending",
+        method: "airtel",
+        msisdn: "+24107000010",
+      },
+    });
+    expect(dupRes.statusCode).toBe(409);
+    expect(paymentsRepo.orders.get("ord_dup_pending")?.status).toBe("QUOTE_READY");
+  });
+
+  it("rejette POST /payments/webhook si amountFcfa (400) ou gateway (409) ne correspond pas au paiement", async () => {
+    const client = await signupAndSetRole({
+      name: "Client Webhook Guards",
+      email: "client.wh.guards@lambano.ga",
+      role: "client",
+    });
+
+    seedReadyOrderAndQuote({
+      orderId: "ord_wh_amt",
+      orderNumber: "LAM-2026-0801",
+      userId: client.userId,
+      totalFcfa: 25_000,
+    });
+    paymentsRepo.payments.set("pay_wh_amt", {
+      id: "pay_wh_amt",
+      orderId: "ord_wh_amt",
+      quoteId: "qt_ord_wh_amt",
+      method: "AIRTEL_MONEY",
+      gateway: "MOCK",
+      amountFcfa: 25_000,
+      transactionReference: "LAM-2026-0801-WH",
+      payerPhone: "+24107000010",
+      status: "PENDING",
+      confirmedByUserId: null,
+      confirmedAt: null,
+      rejectionReason: null,
+      createdAt: new Date(),
+    });
+    const amtOrder = paymentsRepo.orders.get("ord_wh_amt");
+    if (amtOrder) amtOrder.status = "PAYMENT_VERIFICATION";
+
+    const wrongAmountBody = JSON.stringify({
+      eventId: "evt_bad_amt",
+      gatewayTransactionId: "mock_tx_bad_amt",
+      reference: "LAM-2026-0801-WH",
+      status: "succeeded",
+      amountFcfa: 100,
+    });
+    const wrongAmountSig = `sha256=${crypto
+      .createHmac("sha256", WEBHOOK_SECRET)
+      .update(wrongAmountBody)
+      .digest("hex")}`;
+
+    const badAmtRes = await app.inject({
+      method: "POST",
+      url: "/payments/webhook",
+      headers: {
+        "content-type": "application/json",
+        "x-lambano-signature": wrongAmountSig,
+      },
+      payload: wrongAmountBody,
+    });
+    expect(badAmtRes.statusCode).toBe(400);
+    expect(paymentsRepo.payments.get("pay_wh_amt")?.status).toBe("PENDING");
+    expect(auditWriter.listAll().map((a) => a.action)).toContain("payment.webhook_amount_mismatch");
+
+    seedReadyOrderAndQuote({
+      orderId: "ord_wh_gw",
+      orderNumber: "LAM-2026-0802",
+      userId: client.userId,
+      totalFcfa: 25_000,
+    });
+    paymentsRepo.payments.set("pay_wh_gw", {
+      id: "pay_wh_gw",
+      orderId: "ord_wh_gw",
+      quoteId: "qt_ord_wh_gw",
+      method: "AIRTEL_MONEY",
+      gateway: "MANUAL",
+      amountFcfa: 25_000,
+      transactionReference: "LAM-2026-0802-MAN",
+      payerPhone: "+24107000010",
+      status: "PENDING",
+      confirmedByUserId: null,
+      confirmedAt: null,
+      rejectionReason: null,
+      createdAt: new Date(),
+    });
+    const gwOrder = paymentsRepo.orders.get("ord_wh_gw");
+    if (gwOrder) gwOrder.status = "PAYMENT_VERIFICATION";
+
+    const wrongGatewayBody = JSON.stringify({
+      eventId: "evt_bad_gw",
+      gatewayTransactionId: "mock_tx_bad_gw",
+      reference: "LAM-2026-0802-MAN",
+      status: "succeeded",
+      amountFcfa: 25_000,
+    });
+    const wrongGatewaySig = `sha256=${crypto
+      .createHmac("sha256", WEBHOOK_SECRET)
+      .update(wrongGatewayBody)
+      .digest("hex")}`;
+
+    const badGwRes = await app.inject({
+      method: "POST",
+      url: "/payments/webhook",
+      headers: {
+        "content-type": "application/json",
+        "x-lambano-signature": wrongGatewaySig,
+      },
+      payload: wrongGatewayBody,
+    });
+    expect(badGwRes.statusCode).toBe(409);
+    expect(paymentsRepo.payments.get("pay_wh_gw")?.status).toBe("PENDING");
+    expect(auditWriter.listAll().map((a) => a.action)).toContain(
+      "payment.webhook_gateway_mismatch",
+    );
+  });
+
+  it("interdit la réutilisation d'un mediaFileId déjà lié à un paiement rejeté (409)", async () => {
+    const client = await signupAndSetRole({
+      name: "Client Reuse",
+      email: "client.reuse@lambano.ga",
+      role: "client",
+    });
+    const admin = await signupAndSetRole({
+      name: "Admin Reuse",
+      email: "admin.reuse@lambano.ga",
+      role: "admin",
+    });
+
+    seedReadyOrderAndQuote({
+      orderId: "ord_reuse",
+      orderNumber: "LAM-2026-0901",
+      userId: client.userId,
+    });
+    paymentsRepo.seedMediaFile({
+      id: "med_reuse",
+      ownerUserId: client.userId,
+      purpose: "PAYMENT_PROOF",
+      orderId: "ord_reuse",
+      paymentId: null,
+      shipmentId: null,
+      r2ObjectKey: "payment-proofs/ord_reuse/med_reuse.webp",
+      mimeType: "image/webp",
+      sizeBytes: 42_000,
+      createdAt: new Date(),
+    });
+
+    const firstSubmit = await app.inject({
+      method: "POST",
+      url: "/orders/ord_reuse/payments/manual",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${client.token}`,
+      },
+      payload: {
+        method: "airtel",
+        transactionReference: "AM-REUSE-001",
+        mediaFileId: "med_reuse",
+      },
+    });
+    expect(firstSubmit.statusCode).toBe(201);
+    const firstPaymentId = (firstSubmit.json() as { payment: { id: string } }).payment.id;
+
+    const rejectRes = await app.inject({
+      method: "POST",
+      url: `/admin/payments/${firstPaymentId}/reject`,
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${admin.token}`,
+      },
+      payload: { rejectionReason: "Capture floue." },
+    });
+    expect(rejectRes.statusCode).toBe(200);
+
+    const reuseRes = await app.inject({
+      method: "POST",
+      url: "/orders/ord_reuse/payments/manual",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${client.token}`,
+      },
+      payload: {
+        method: "airtel",
+        transactionReference: "AM-REUSE-002",
+        mediaFileId: "med_reuse",
+      },
+    });
+    expect(reuseRes.statusCode).toBe(409);
+    expect(paymentsRepo.mediaFiles.get("med_reuse")?.paymentId).toBe(firstPaymentId);
   });
 });

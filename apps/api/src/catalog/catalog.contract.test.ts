@@ -128,6 +128,9 @@ function runCatalogProviderContractTests(name: string, factory: () => CatalogPro
       await expect(provider.parseUrl("https://unknown-merchant.invalid/item/1")).rejects.toThrow(
         UnsupportedCatalogMarketplaceError,
       );
+      await expect(
+        provider.parseUrl("https://evil.amazon.attacker.com/dp/B0CLAMBANO1"),
+      ).rejects.toThrow(UnsupportedCatalogMarketplaceError);
     });
   });
 }

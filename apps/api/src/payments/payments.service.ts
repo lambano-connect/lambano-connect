@@ -52,6 +52,7 @@ const InitiateOrderPaymentRequestSchema = z.object({
 @Injectable()
 export class PaymentsService {
   private readonly repository: PaymentsRepository | null;
+  private readonly auditLog: AuditLogService;
 
   constructor(
     @Inject(PAYMENT_GATEWAY_TOKEN)
@@ -67,6 +68,7 @@ export class PaymentsService {
     @Inject(PAYMENTS_REPOSITORY_TOKEN)
     injectedRepository?: PaymentsRepository,
   ) {
+    this.auditLog = auditLog;
     if (injectedRepository) {
       this.repository = injectedRepository;
     } else if (db) {
@@ -202,6 +204,11 @@ export class PaymentsService {
     if (media.orderId && media.orderId !== orderId) {
       throw new BadRequestException("La capture justificative est rattachée à une autre commande.");
     }
+    if (media.paymentId !== null && media.paymentId !== undefined) {
+      throw new ConflictException(
+        "Cette capture justificative est déjà associée à un paiement précédent. Veuillez téléverser une nouvelle preuve.",
+      );
+    }
     if (input.r2ObjectKey && media.r2ObjectKey !== input.r2ObjectKey) {
       throw new BadRequestException("Incohérence entre mediaFileId et r2ObjectKey fournis.");
     }
@@ -331,6 +338,12 @@ export class PaymentsService {
   }
 
   async initiateActiveGatewayPayment(actor: AuthenticatedUser, rawBody: unknown) {
+    if (this.activeGateway.kind === "MANUAL") {
+      throw new BadRequestException(
+        "La passerelle active est en mode manuel. Utilisez POST /orders/:orderId/payments/manual avec une capture justificative validée.",
+      );
+    }
+
     const parsed = InitiateOrderPaymentRequestSchema.safeParse(rawBody);
     if (!parsed.success) {
       const issue = parsed.error.issues[0]?.message ?? "Requête d'initiation paiement invalide.";
@@ -352,9 +365,23 @@ export class PaymentsService {
       );
     }
 
+    if (await repo.hasPendingPaymentForOrder(order.id)) {
+      throw new ConflictException(
+        "Un paiement est déjà en attente de vérification pour cette commande.",
+      );
+    }
+
     const quote = await repo.findQuoteForOrder(order.id, input.quoteId);
     if (!quote) {
       throw new NotFoundException("Devis introuvable.");
+    }
+    if (quote.quoteType !== "INITIAL") {
+      throw new ConflictException(
+        "Ce flux gère uniquement le règlement du devis initial (QUOTE_READY).",
+      );
+    }
+    if (quote.status !== "SENT" && quote.status !== "ACCEPTED") {
+      throw new ConflictException(`Ce devis ne peut pas être payé (statut : ${quote.status}).`);
     }
     if (quote.expiresAt.getTime() <= Date.now()) {
       throw new ConflictException("Ce devis est expiré.");
@@ -416,6 +443,52 @@ export class PaymentsService {
     const existing = await this.repository.findPaymentByTransactionReference(lookupKey);
     if (!existing) {
       throw new NotFoundException(`Paiement introuvable pour la référence ${lookupKey}.`);
+    }
+
+    if (existing.payment.gateway !== verification.gateway) {
+      await this.auditLog.record({
+        actorUserId: null,
+        action: "payment.webhook_gateway_mismatch",
+        entityType: "payment",
+        entityId: existing.payment.id,
+        before: {
+          paymentGateway: existing.payment.gateway,
+          paymentStatus: existing.payment.status,
+        },
+        after: {
+          webhookGateway: verification.gateway,
+          transactionReference: existing.payment.transactionReference,
+          gatewayTransactionId: verification.gatewayTransactionId ?? null,
+        },
+      });
+      throw new ConflictException(
+        `Passerelle webhook incohérente (${verification.gateway} != ${existing.payment.gateway}).`,
+      );
+    }
+
+    if (
+      typeof verification.amountFcfa !== "number" ||
+      verification.amountFcfa !== existing.payment.amountFcfa
+    ) {
+      await this.auditLog.record({
+        actorUserId: null,
+        action: "payment.webhook_amount_mismatch",
+        entityType: "payment",
+        entityId: existing.payment.id,
+        before: {
+          expectedAmountFcfa: existing.payment.amountFcfa,
+          paymentStatus: existing.payment.status,
+        },
+        after: {
+          receivedAmountFcfa: verification.amountFcfa ?? null,
+          webhookGateway: verification.gateway,
+          transactionReference: existing.payment.transactionReference,
+          gatewayTransactionId: verification.gatewayTransactionId ?? null,
+        },
+      });
+      throw new BadRequestException(
+        "Le montant du webhook est manquant ou ne correspond pas au paiement attendu.",
+      );
     }
 
     if (existing.payment.status !== "PENDING") {

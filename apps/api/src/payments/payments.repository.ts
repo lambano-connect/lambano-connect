@@ -9,7 +9,7 @@ import type {
   UploadPurpose,
 } from "@lambano/shared";
 import { ConflictException, NotFoundException } from "@nestjs/common";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { AuditLogService } from "../auth/audit-log.service.js";
 import type { Database } from "../db/index.js";
 import { mediaFiles, orderStatusHistory, orders, payments, quotes } from "../db/schema.js";
@@ -336,19 +336,29 @@ export class DrizzlePaymentsRepository implements PaymentsRepository {
       ? await baseQuery.where(eq(payments.status, status)).orderBy(desc(payments.createdAt))
       : await baseQuery.orderBy(desc(payments.createdAt));
 
-    const results: PaymentWithDetails[] = [];
-    for (const row of rows) {
-      const mediaRows = await this.db
-        .select()
-        .from(mediaFiles)
-        .where(eq(mediaFiles.paymentId, row.payment.id));
-      results.push({
-        payment: mapPaymentRow(row.payment),
-        order: mapOrderRow(row.order),
-        mediaFiles: mediaRows.map(mapMediaRow),
-      });
+    if (rows.length === 0) {
+      return [];
     }
-    return results;
+
+    const paymentIds = rows.map((row) => row.payment.id);
+    const allMediaRows = await this.db
+      .select()
+      .from(mediaFiles)
+      .where(inArray(mediaFiles.paymentId, paymentIds));
+
+    const mediaByPaymentId = new Map<string, MediaFileRecord[]>();
+    for (const mediaRow of allMediaRows) {
+      if (!mediaRow.paymentId) continue;
+      const list = mediaByPaymentId.get(mediaRow.paymentId) ?? [];
+      list.push(mapMediaRow(mediaRow));
+      mediaByPaymentId.set(mediaRow.paymentId, list);
+    }
+
+    return rows.map((row) => ({
+      payment: mapPaymentRow(row.payment),
+      order: mapOrderRow(row.order),
+      mediaFiles: mediaByPaymentId.get(row.payment.id) ?? [],
+    }));
   }
 
   async hasPendingPaymentForOrder(orderId: string): Promise<boolean> {
@@ -417,8 +427,13 @@ export class DrizzlePaymentsRepository implements PaymentsRepository {
       const linkedMedia = await tx
         .update(mediaFiles)
         .set({ paymentId, orderId: input.orderId })
-        .where(eq(mediaFiles.id, input.mediaFileId))
+        .where(and(eq(mediaFiles.id, input.mediaFileId), isNull(mediaFiles.paymentId)))
         .returning();
+      if (linkedMedia.length === 0) {
+        throw new ConflictException(
+          "Cette capture justificative est déjà associée à un paiement précédent.",
+        );
+      }
 
       await tx.insert(orderStatusHistory).values({
         id: crypto.randomUUID(),
@@ -461,6 +476,17 @@ export class DrizzlePaymentsRepository implements PaymentsRepository {
   ): Promise<PaymentWithDetails> {
     return this.db.transaction(async (tx) => {
       const now = new Date();
+      const existingPending = await tx
+        .select({ id: payments.id })
+        .from(payments)
+        .where(and(eq(payments.orderId, input.orderId), eq(payments.status, "PENDING")))
+        .limit(1);
+      if (existingPending.length > 0) {
+        throw new ConflictException(
+          "Un paiement est déjà en attente de vérification pour cette commande.",
+        );
+      }
+
       const paymentId = crypto.randomUUID();
       const isSucceeded = input.outcome === "succeeded";
       const isPending = input.outcome === "pending_verification";
@@ -928,6 +954,11 @@ export class InMemoryPaymentsRepository implements PaymentsRepository {
     const media =
       this.mediaFiles.get(input.mediaFileId) ?? this.uploadsRepo?.mediaFiles.get(input.mediaFileId);
     if (media) {
+      if (media.paymentId !== null && media.paymentId !== undefined) {
+        throw new ConflictException(
+          "Cette capture justificative est déjà associée à un paiement précédent.",
+        );
+      }
       media.paymentId = payment.id;
       media.orderId = input.orderId;
       this.mediaFiles.set(media.id, media);
@@ -973,6 +1004,11 @@ export class InMemoryPaymentsRepository implements PaymentsRepository {
   ): Promise<PaymentWithDetails> {
     const order = this.orders.get(input.orderId);
     if (!order) throw new NotFoundException("Commande introuvable.");
+    if (await this.hasPendingPaymentForOrder(input.orderId)) {
+      throw new ConflictException(
+        "Un paiement est déjà en attente de vérification pour cette commande.",
+      );
+    }
 
     const now = new Date();
     const isSucceeded = input.outcome === "succeeded";

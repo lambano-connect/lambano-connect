@@ -63,11 +63,10 @@ const SEEDED_VENDOR_RECORDS: readonly RawVendorCatalogRecord[] = [
     vendorWeightGrams: 380,
     vendorParcelCategory: "STANDARD",
     vendorSizes: ["XS", "S", "M", "L", "XL"],
-    colorsOrDefault: undefined,
     vendorColors: ["Noir", "Émeraude", "Bordeaux"],
     vendorStockQty: 42,
     internalVendorPayload: { supplierCode: "SH-GZ-88", warehouseRegion: "CN-SOUTH" },
-  } as RawVendorCatalogRecord,
+  },
   {
     vendorSku: "sh-dress-002",
     vendorSource: "SHEIN",
@@ -426,16 +425,23 @@ function normalizeUrlForMatch(rawUrl: string): string {
   return `${parsed.protocol}//${parsed.hostname.toLowerCase()}${parsed.pathname.replace(/\/+$/, "")}`;
 }
 
+const AMAZON_ALLOWED_DOMAINS = [
+  "amazon.fr",
+  "amazon.com",
+  "amazon.co.uk",
+  "amazon.de",
+  "amazon.es",
+  "amazon.it",
+  "amazon.ca",
+  "amzn.eu",
+  "amzn.to",
+] as const;
+
 function detectMarketplaceFromHost(hostname: string): MarketplaceSource | null {
   const host = hostname.toLowerCase();
   if (host === "shein.com" || host.endsWith(".shein.com")) return "SHEIN";
   if (host === "zara.com" || host.endsWith(".zara.com")) return "ZARA";
-  if (
-    host === "amazon.fr" ||
-    host === "amazon.com" ||
-    host === "amzn.eu" ||
-    host.includes(".amazon.")
-  ) {
+  if (AMAZON_ALLOWED_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`))) {
     return "AMAZON";
   }
   if (host === "tiktok.com" || host.endsWith(".tiktok.com")) return "TIKTOK_SHOP";
