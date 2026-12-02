@@ -4,6 +4,7 @@ import {
   LOGIN_BLOCK_DURATION_SECONDS,
   LoginRateLimiterService,
   MAX_CONSECUTIVE_LOGIN_FAILURES,
+  normalizeRateLimitIdentifier,
   type RateLimitStore,
   UpstashRestRateLimitStore,
 } from "./rate-limiter.service.js";
@@ -106,5 +107,62 @@ describe("LoginRateLimiterService & stores (#6)", () => {
     expect(checked.failures).toBe(1);
     await limiter.reset("user@lambano.ga");
     expect((await limiter.checkAllowed("user@lambano.ga")).failures).toBe(0);
+  });
+
+  it("normalise les variantes de téléphone et e-mails synthétiques dans le même seau et lie les alias d'un compte", async () => {
+    const canonical = "phone:+241069998877";
+    expect(normalizeRateLimitIdentifier("+241069998877")).toBe(canonical);
+    expect(normalizeRateLimitIdentifier("069998877")).toBe(canonical);
+    expect(normalizeRateLimitIdentifier("00241069998877")).toBe(canonical);
+    expect(normalizeRateLimitIdentifier("241069998877")).toBe(canonical);
+    expect(normalizeRateLimitIdentifier("+241 (06) 99-98-877")).toBe(canonical);
+    expect(normalizeRateLimitIdentifier("241069998877@phone.lambano.internal")).toBe(canonical);
+    expect(normalizeRateLimitIdentifier("33612345678@phone.lambano.internal")).toBe(
+      "phone:+33612345678",
+    );
+    expect(normalizeRateLimitIdentifier(" Client@Lambano.GA ")).toBe("email:client@lambano.ga");
+
+    const store = new InMemoryRateLimitStore();
+    const limiter = new LoginRateLimiterService(store);
+    const context = {
+      userId: "usr_target",
+      linkedIdentifiers: ["target@lambano.ga", "+241069998877"],
+    };
+
+    const variants = [
+      "+241069998877",
+      "069998877",
+      "00241069998877",
+      "241069998877",
+      "241069998877@phone.lambano.internal",
+      "target@lambano.ga",
+      "06 99 98 877",
+      "+241-06-99-98-877",
+      "target@lambano.ga",
+      "00241 06 99 98 877",
+    ];
+
+    for (let i = 0; i < variants.length; i += 1) {
+      const status = await limiter.recordFailure(variants[i] ?? "", "10.0.0.5", context);
+      expect(status.failures).toBe(i + 1);
+      expect(status.allowed).toBe(i + 1 < MAX_CONSECUTIVE_LOGIN_FAILURES);
+    }
+
+    const blockedPhone = await limiter.checkAllowed("069998877", "10.0.0.5", context);
+    const blockedEmail = await limiter.checkAllowed("target@lambano.ga", "10.0.0.5", context);
+    expect(blockedPhone.allowed).toBe(false);
+    expect(blockedEmail.allowed).toBe(false);
+    expect(blockedPhone.retryAfterSeconds).toBeGreaterThan(0);
+
+    // Un autre utilisateur sur la même IP reste autorisé
+    const otherUser = await limiter.checkAllowed("other@lambano.ga", "10.0.0.5", {
+      userId: "usr_other",
+      linkedIdentifiers: ["other@lambano.ga"],
+    });
+    expect(otherUser.allowed).toBe(true);
+    expect(otherUser.failures).toBe(0);
+
+    await limiter.reset("target@lambano.ga", "10.0.0.5", context);
+    expect((await limiter.checkAllowed("069998877", "10.0.0.5", context)).allowed).toBe(true);
   });
 });

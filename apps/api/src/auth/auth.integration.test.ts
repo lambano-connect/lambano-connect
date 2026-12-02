@@ -6,7 +6,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { AppModule } from "../app.module.js";
 import { DB_CONNECTION_TOKEN, DB_TOKEN } from "../db/database.module.js";
 import { AUDIT_LOG_WRITER_TOKEN, InMemoryAuditLogWriter } from "./audit-log.service.js";
-import type { CreateAuthDependencies, ResetPasswordPayload } from "./auth.config.js";
+import {
+  type CreateAuthDependencies,
+  createAuth,
+  type ResetPasswordPayload,
+} from "./auth.config.js";
 import { AUTH_OPTIONS_TOKEN } from "./auth.service.js";
 import { PHONE_SYNTHETIC_EMAIL_DOMAIN } from "./phone-auth.plugin.js";
 import { InMemoryRateLimitStore, RATE_LIMIT_STORE_TOKEN } from "./rate-limiter.service.js";
@@ -570,5 +574,196 @@ describe("AuthModule, RBAC, Rate Limiting & Audit Log (#6)", () => {
 
     const blockedAudit = auditWriter.listAll().find((e) => e.action === "auth.login_blocked");
     expect(blockedAudit).toBeDefined();
+  });
+
+  it("bloque après 10 échecs malgré la rotation des formats téléphone, e-mail synthétique et e-mail réel sans bloquer un autre utilisateur sur la même IP", async () => {
+    const sharedIpHeader = { "x-forwarded-for": "198.51.100.42" };
+
+    const targetSignup = await app.inject({
+      method: "POST",
+      url: "/api/auth/sign-up/phone",
+      headers: { "content-type": "application/json", ...sharedIpHeader },
+      payload: {
+        name: "Target User",
+        phone: "+241069998877",
+        email: "target@lambano.ga",
+        password: "TargetPassword123!",
+        cgvAccepted: true,
+      },
+    });
+    expect(targetSignup.statusCode).toBe(200);
+
+    const otherSignup = await app.inject({
+      method: "POST",
+      url: "/api/auth/sign-up/email",
+      headers: { "content-type": "application/json", ...sharedIpHeader },
+      payload: {
+        name: "Distinct User",
+        email: "distinct@lambano.ga",
+        phone: "+241061234567",
+        password: "DistinctPassword123!",
+        cgvAccepted: true,
+      },
+    });
+    expect(otherSignup.statusCode).toBe(200);
+
+    const attempts: Array<{ url: string; payload: Record<string, string> }> = [
+      {
+        url: "/api/auth/sign-in/phone",
+        payload: { phone: "+241069998877", password: "WrongPassword!" },
+      },
+      {
+        url: "/api/auth/sign-in/phone",
+        payload: { phone: "069998877", password: "WrongPassword!" },
+      },
+      {
+        url: "/api/auth/sign-in/phone",
+        payload: { phone: "00241069998877", password: "WrongPassword!" },
+      },
+      {
+        url: "/api/auth/sign-in/phone",
+        payload: { phone: "241069998877", password: "WrongPassword!" },
+      },
+      {
+        url: "/api/auth/sign-in/identifier",
+        payload: { identifier: "+241 (06) 99-98-877", password: "WrongPassword!" },
+      },
+      {
+        url: "/api/auth/sign-in/identifier",
+        payload: {
+          identifier: `241069998877@${PHONE_SYNTHETIC_EMAIL_DOMAIN}`,
+          password: "WrongPassword!",
+        },
+      },
+      {
+        url: "/api/auth/sign-in/email",
+        payload: { email: "target@lambano.ga", password: "WrongPassword!" },
+      },
+      {
+        url: "/api/auth/sign-in/identifier",
+        payload: { identifier: "target@lambano.ga", password: "WrongPassword!" },
+      },
+      {
+        url: "/api/auth/sign-in/identifier",
+        payload: { identifier: "069998877", password: "WrongPassword!" },
+      },
+      {
+        url: "/api/auth/sign-in/email",
+        payload: { email: "TARGET@LAMBANO.GA", password: "WrongPassword!" },
+      },
+    ];
+
+    for (const attempt of attempts) {
+      const res = await app.inject({
+        method: "POST",
+        url: attempt.url,
+        headers: { "content-type": "application/json", ...sharedIpHeader },
+        payload: attempt.payload,
+      });
+      expect(res.statusCode).toBe(401);
+    }
+
+    // 11e tentative (avec le bon mot de passe) via téléphone ou e-mail -> 429 + Retry-After
+    const blockedByPhone = await app.inject({
+      method: "POST",
+      url: "/api/auth/sign-in/phone",
+      headers: { "content-type": "application/json", ...sharedIpHeader },
+      payload: { phone: "069998877", password: "TargetPassword123!" },
+    });
+    expect(blockedByPhone.statusCode).toBe(429);
+    expect(Number(blockedByPhone.headers["retry-after"])).toBeGreaterThan(0);
+
+    const blockedByEmail = await app.inject({
+      method: "POST",
+      url: "/api/auth/sign-in/email",
+      headers: { "content-type": "application/json", ...sharedIpHeader },
+      payload: { email: "target@lambano.ga", password: "TargetPassword123!" },
+    });
+    expect(blockedByEmail.statusCode).toBe(429);
+    expect(Number(blockedByEmail.headers["retry-after"])).toBeGreaterThan(0);
+
+    const blockedByIdentifier = await app.inject({
+      method: "POST",
+      url: "/api/auth/sign-in/identifier",
+      headers: { "content-type": "application/json", ...sharedIpHeader },
+      payload: { identifier: "00241069998877", password: "TargetPassword123!" },
+    });
+    expect(blockedByIdentifier.statusCode).toBe(429);
+    expect(Number(blockedByIdentifier.headers["retry-after"])).toBeGreaterThan(0);
+
+    // Un utilisateur distinct sur la même IP reste autorisé (HTTP 200)
+    const distinctLogin = await app.inject({
+      method: "POST",
+      url: "/api/auth/sign-in/email",
+      headers: { "content-type": "application/json", ...sharedIpHeader },
+      payload: { email: "distinct@lambano.ga", password: "DistinctPassword123!" },
+    });
+    expect(distinctLogin.statusCode).toBe(200);
+  });
+
+  it("applique le rate limiting de façon identique avec un slash final sur /api/auth/sign-in/phone/", async () => {
+    const signup = await app.inject({
+      method: "POST",
+      url: "/api/auth/sign-up/phone",
+      headers: { "content-type": "application/json" },
+      payload: {
+        name: "Slash Test",
+        phone: "+241067778899",
+        password: "SlashPassword123!",
+        cgvAccepted: true,
+      },
+    });
+    expect(signup.statusCode).toBe(200);
+
+    for (let i = 0; i < 10; i += 1) {
+      const fail = await app.inject({
+        method: "POST",
+        url: "/api/auth/sign-in/phone/",
+        headers: { "content-type": "application/json" },
+        payload: { phone: "067778899", password: "WrongPassword!" },
+      });
+      expect(fail.statusCode).toBe(401);
+    }
+
+    const blocked = await app.inject({
+      method: "POST",
+      url: "/api/auth/sign-in/phone/",
+      headers: { "content-type": "application/json" },
+      payload: { phone: "+241067778899", password: "SlashPassword123!" },
+    });
+    expect(blocked.statusCode).toBe(429);
+    expect(Number(blocked.headers["retry-after"])).toBeGreaterThan(0);
+  });
+
+  it("refuse de démarrer createAuth() en NODE_ENV=production sans BETTER_AUTH_SECRET valide (>= 32 caractères)", () => {
+    const previousNodeEnv = process.env.NODE_ENV;
+    const previousSecret = process.env.BETTER_AUTH_SECRET;
+    const adapter = memoryAdapter({ user: [], session: [], account: [], verification: [] });
+
+    try {
+      process.env.NODE_ENV = "production";
+      delete process.env.BETTER_AUTH_SECRET;
+      expect(() => createAuth({ databaseAdapter: adapter })).toThrow(/BETTER_AUTH_SECRET/);
+
+      process.env.BETTER_AUTH_SECRET = "   ";
+      expect(() => createAuth({ databaseAdapter: adapter })).toThrow(/BETTER_AUTH_SECRET/);
+
+      process.env.BETTER_AUTH_SECRET = "too-short-secret";
+      expect(() => createAuth({ databaseAdapter: adapter })).toThrow(/BETTER_AUTH_SECRET/);
+
+      process.env.BETTER_AUTH_SECRET = "valid-production-secret-at-least-32-characters";
+      expect(() => createAuth({ databaseAdapter: adapter })).not.toThrow();
+    } finally {
+      if (previousNodeEnv === undefined) {
+        delete process.env.NODE_ENV;
+      } else {
+        process.env.NODE_ENV = previousNodeEnv;
+      }
+      if (previousSecret === undefined) {
+        delete process.env.BETTER_AUTH_SECRET;
+      } else {
+        process.env.BETTER_AUTH_SECRET = previousSecret;
+      }
+    }
   });
 });

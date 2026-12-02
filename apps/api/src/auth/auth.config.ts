@@ -68,6 +68,9 @@ export function resolveTrustedOrigins(baseURL: string, extra?: string[]): string
   return Array.from(origins);
 }
 
+const DEV_FALLBACK_AUTH_SECRET = "lambano-dev-secret-change-me-at-least-32-chars";
+const MIN_AUTH_SECRET_LENGTH = 32;
+
 export function createAuth(deps: CreateAuthDependencies | Database) {
   const normalizedDeps: CreateAuthDependencies =
     "db" in deps || "databaseAdapter" in deps
@@ -91,10 +94,16 @@ export function createAuth(deps: CreateAuthDependencies | Database) {
         })();
 
   const baseURL = normalizedDeps.baseURL ?? process.env.BETTER_AUTH_URL ?? "http://localhost:4000";
-  const secret =
-    normalizedDeps.secret ??
-    process.env.BETTER_AUTH_SECRET ??
-    "lambano-dev-secret-change-me-at-least-32-chars";
+  const configuredSecret =
+    normalizedDeps.secret?.trim() || process.env.BETTER_AUTH_SECRET?.trim() || undefined;
+  if (process.env.NODE_ENV === "production") {
+    if (!configuredSecret || configuredSecret.length < MIN_AUTH_SECRET_LENGTH) {
+      throw new Error(
+        `BETTER_AUTH_SECRET doit être défini avec au moins ${MIN_AUTH_SECRET_LENGTH} caractères en production.`,
+      );
+    }
+  }
+  const secret = configuredSecret ?? DEV_FALLBACK_AUTH_SECRET;
 
   return betterAuth({
     database,

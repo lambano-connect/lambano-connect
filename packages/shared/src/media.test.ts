@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   ALLOWED_UPLOAD_MIME_TYPES,
   compressImageToWebp,
   computeScaledDimensions,
+  createBrowserWebpProcessor,
   MAX_UPLOAD_SIZE_BYTES,
   PresignDownloadResponseSchema,
   PresignUploadRequestSchema,
@@ -157,5 +158,97 @@ describe("@lambano/shared media & upload contracts (#7)", () => {
   it("calcule des dimensions proportionnelles et rejette les environnements sans encodeur natif", () => {
     expect(computeScaledDimensions(4000, 3000, 1600)).toEqual({ width: 1600, height: 1200 });
     expect(computeScaledDimensions(800, 600, 1600)).toEqual({ width: 800, height: 600 });
+  });
+
+  it("appelle processor.dispose() une fois après compressImageToWebp (succès et échec) et libère les ImageBitmap", async () => {
+    const disposeOnSuccess = vi.fn<() => void>();
+    const successProcessor: WebpImageProcessor = {
+      async encodeToWebp() {
+        return new Uint8Array(10_000);
+      },
+      dispose: disposeOnSuccess,
+    };
+
+    await compressImageToWebp(
+      { bytes: new Uint8Array(50_000), width: 800, height: 600 },
+      { processor: successProcessor },
+    );
+    expect(disposeOnSuccess).toHaveBeenCalledTimes(1);
+
+    const disposeOnFailure = vi.fn<() => void>();
+    const failingProcessor: WebpImageProcessor = {
+      async encodeToWebp() {
+        throw new Error("encode failure");
+      },
+      dispose: disposeOnFailure,
+    };
+
+    await expect(
+      compressImageToWebp(
+        { bytes: new Uint8Array(50_000), width: 800, height: 600 },
+        { processor: failingProcessor },
+      ),
+    ).rejects.toThrow("encode failure");
+    expect(disposeOnFailure).toHaveBeenCalledTimes(1);
+
+    // Vérifie aussi que createBrowserWebpProcessor ferme le bitmap en fin de boucle multi-essais
+    const g = globalThis as unknown as Record<string, unknown>;
+    const prevCreateImageBitmap = g.createImageBitmap;
+    const prevBlob = g.Blob;
+    const prevOffscreenCanvas = g.OffscreenCanvas;
+
+    const closeMock = vi.fn<() => void>();
+    let encodeCall = 0;
+
+    try {
+      g.Blob = class MockBlob {
+        constructor(
+          public readonly parts: unknown[],
+          public readonly options?: { type?: string },
+        ) {}
+      };
+      g.createImageBitmap = async () => ({
+        width: 2000,
+        height: 1500,
+        close: closeMock,
+      });
+      g.OffscreenCanvas = class MockOffscreenCanvas {
+        constructor(
+          public readonly width: number,
+          public readonly height: number,
+        ) {}
+        getContext() {
+          return {
+            drawImage: () => {
+              // Vérifie que le bitmap n'a pas été fermé prématurément pendant la boucle
+              expect(closeMock).not.toHaveBeenCalled();
+            },
+          };
+        }
+        async convertToBlob() {
+          encodeCall += 1;
+          const size = encodeCall === 1 ? MAX_UPLOAD_SIZE_BYTES + 100 : 120_000;
+          return {
+            async arrayBuffer() {
+              return new Uint8Array(size).buffer;
+            },
+          };
+        }
+      };
+
+      const browserProcessor = createBrowserWebpProcessor();
+      const compressed = await compressImageToWebp(
+        { bytes: new Uint8Array(300_000), mimeType: "image/jpeg" },
+        { processor: browserProcessor },
+      );
+
+      expect(compressed.attempts).toBe(2);
+      expect(compressed.sizeBytes).toBe(120_000);
+      expect(closeMock).toHaveBeenCalledTimes(1);
+    } finally {
+      g.createImageBitmap = prevCreateImageBitmap;
+      g.Blob = prevBlob;
+      g.OffscreenCanvas = prevOffscreenCanvas;
+    }
   });
 });

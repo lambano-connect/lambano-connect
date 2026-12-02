@@ -109,6 +109,7 @@ export interface WebpEncodeRequest {
 export interface WebpImageProcessor {
   getDimensions?(source: WebpImageSource): Promise<{ width: number; height: number }>;
   encodeToWebp(request: WebpEncodeRequest): Promise<Uint8Array>;
+  dispose?(): Promise<void> | void;
 }
 
 export interface CompressImageToWebpOptions {
@@ -212,12 +213,16 @@ export function createBrowserWebpProcessor(): WebpImageProcessor {
   }
 
   const bitmapCache = new WeakMap<WebpImageSource, Promise<RuntimeBitmap>>();
+  const cachedSources = new Set<WebpImageSource>();
+  const resolvedBitmaps = new Set<RuntimeBitmap>();
+  const pendingBitmapPromises = new Set<Promise<RuntimeBitmap>>();
 
   const loadBitmap = async (source: WebpImageSource): Promise<RuntimeBitmap> => {
     const cached = bitmapCache.get(source);
     if (cached) return cached;
 
     const promise = (async () => {
+      let bitmap: RuntimeBitmap;
       if (source.bytes) {
         if (!BlobCtor) {
           throw new Error("Blob est indisponible dans cet environnement.");
@@ -227,9 +232,8 @@ export function createBrowserWebpProcessor(): WebpImageProcessor {
         const blob = new BlobCtor([copy.buffer], {
           type: source.mimeType ?? "image/jpeg",
         });
-        return createImageBitmapFn(blob);
-      }
-      if (source.uri) {
+        bitmap = await createImageBitmapFn(blob);
+      } else if (source.uri) {
         const response = await fetch(source.uri);
         if (!response.ok) {
           throw new Error(`Impossible de charger l'image source (HTTP ${response.status}).`);
@@ -241,12 +245,25 @@ export function createBrowserWebpProcessor(): WebpImageProcessor {
         const blob = new BlobCtor([buffer], {
           type: source.mimeType ?? "image/jpeg",
         });
-        return createImageBitmapFn(blob);
+        bitmap = await createImageBitmapFn(blob);
+      } else {
+        throw new Error("L'image source doit contenir bytes ou uri.");
       }
-      throw new Error("L'image source doit contenir bytes ou uri.");
+      resolvedBitmaps.add(bitmap);
+      return bitmap;
     })();
 
     bitmapCache.set(source, promise);
+    cachedSources.add(source);
+    pendingBitmapPromises.add(promise);
+    promise.then(
+      () => {
+        pendingBitmapPromises.delete(promise);
+      },
+      () => {
+        pendingBitmapPromises.delete(promise);
+      },
+    );
     return promise;
   };
 
@@ -297,6 +314,28 @@ export function createBrowserWebpProcessor(): WebpImageProcessor {
       });
       return new Uint8Array(await blob.arrayBuffer());
     },
+    dispose() {
+      for (const source of cachedSources) {
+        bitmapCache.delete(source);
+      }
+      cachedSources.clear();
+
+      for (const bitmap of resolvedBitmaps) {
+        bitmap.close?.();
+      }
+      resolvedBitmaps.clear();
+
+      for (const pending of pendingBitmapPromises) {
+        pending.then(
+          (bitmap) => {
+            resolvedBitmaps.delete(bitmap);
+            bitmap.close?.();
+          },
+          () => undefined,
+        );
+      }
+      pendingBitmapPromises.clear();
+    },
   };
 }
 
@@ -329,58 +368,62 @@ export async function compressImageToWebp(
   }
 
   const processor = options.processor ?? createBrowserWebpProcessor();
-  const initialDimensions =
-    source.width && source.height
-      ? { width: source.width, height: source.height }
-      : processor.getDimensions
-        ? await processor.getDimensions(source)
-        : { width: maxDimensionPx, height: maxDimensionPx };
+  try {
+    const initialDimensions =
+      source.width && source.height
+        ? { width: source.width, height: source.height }
+        : processor.getDimensions
+          ? await processor.getDimensions(source)
+          : { width: maxDimensionPx, height: maxDimensionPx };
 
-  let current = computeScaledDimensions(
-    initialDimensions.width,
-    initialDimensions.height,
-    maxDimensionPx,
-  );
-  let attempts = 0;
-  let lastSize = 0;
+    let current = computeScaledDimensions(
+      initialDimensions.width,
+      initialDimensions.height,
+      maxDimensionPx,
+    );
+    let attempts = 0;
+    let lastSize = 0;
 
-  while (true) {
-    for (const quality of qualities) {
-      attempts += 1;
-      const encoded = await processor.encodeToWebp({
-        source,
-        width: current.width,
-        height: current.height,
-        quality,
-      });
-      lastSize = encoded.byteLength;
-      if (encoded.byteLength > 0 && encoded.byteLength < maxBytes) {
-        return {
-          bytes: encoded,
-          mimeType: "image/webp",
-          sizeBytes: encoded.byteLength,
+    while (true) {
+      for (const quality of qualities) {
+        attempts += 1;
+        const encoded = await processor.encodeToWebp({
+          source,
           width: current.width,
           height: current.height,
           quality,
-          attempts,
-        };
+        });
+        lastSize = encoded.byteLength;
+        if (encoded.byteLength > 0 && encoded.byteLength < maxBytes) {
+          return {
+            bytes: encoded,
+            mimeType: "image/webp",
+            sizeBytes: encoded.byteLength,
+            width: current.width,
+            height: current.height,
+            quality,
+            attempts,
+          };
+        }
       }
+
+      const longestSide = Math.max(current.width, current.height);
+      if (longestSide <= minDimensionPx) {
+        break;
+      }
+
+      const nextLongest = Math.max(minDimensionPx, Math.floor(longestSide * downscaleFactor));
+      const next = computeScaledDimensions(current.width, current.height, nextLongest);
+      if (next.width === current.width && next.height === current.height) {
+        break;
+      }
+      current = next;
     }
 
-    const longestSide = Math.max(current.width, current.height);
-    if (longestSide <= minDimensionPx) {
-      break;
-    }
-
-    const nextLongest = Math.max(minDimensionPx, Math.floor(longestSide * downscaleFactor));
-    const next = computeScaledDimensions(current.width, current.height, nextLongest);
-    if (next.width === current.width && next.height === current.height) {
-      break;
-    }
-    current = next;
+    throw new Error(
+      `Impossible de compresser l'image en WebP sous ${maxBytes} octets (taille minimale obtenue : ${lastSize} octets).`,
+    );
+  } finally {
+    await processor.dispose?.();
   }
-
-  throw new Error(
-    `Impossible de compresser l'image en WebP sous ${maxBytes} octets (taille minimale obtenue : ${lastSize} octets).`,
-  );
 }
