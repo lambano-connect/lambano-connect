@@ -25,7 +25,7 @@ import {
   SendParcelRequestSchema,
   ShopPurchaseRequestSchema,
   SimulateQuoteToolInputSchema,
-} from "./index";
+} from "./index.js";
 
 describe("@lambano/shared", () => {
   it("convertit et formate les montants EUR <-> FCFA selon le brief (12 500 FCFA <-> 19,06 €)", () => {
