@@ -4,7 +4,9 @@ import {
   type AnyOrderStatus,
   CartItemSchema,
   CartSchema,
+  CatalogCategoryPageSchema,
   CatalogProductSchema,
+  ConfirmPaymentRequestSchema,
   canTransition,
   canTransitionOrderStatus,
   classifyOmniboxInput,
@@ -15,16 +17,26 @@ import {
   formatFcfa,
   formatOrderNumber,
   LAMBANO_MCP_TOOLS,
+  MobileMoneyGatewayMethodSchema,
   ORDER_STATUSES,
   OrderNumberSchema,
   PARALLEL_ORDER_STATUSES,
+  PAYMENT_GATEWAYS,
+  PAYMENT_METHODS,
+  PAYMENT_STATUSES,
+  ParseCatalogUrlRequestSchema,
+  PaymentGatewayKindSchema,
+  PaymentMethodSchema,
+  PaymentStatusSchema,
   QUOTE_STATUS_META,
   QUOTE_STATUSES,
   RECEPTION_MODE_LABELS,
   ReceptionModeSchema,
+  RejectPaymentRequestSchema,
   SendParcelRequestSchema,
   ShopPurchaseRequestSchema,
   SimulateQuoteToolInputSchema,
+  SubmitManualPaymentRequestSchema,
   USER_ROLES,
   UserRoleSchema,
 } from "./index.js";
@@ -217,5 +229,64 @@ describe("@lambano/shared", () => {
       receptionMode: "RELAY_POINT",
     });
     expect(quoteSim.success).toBe(true);
+  });
+
+  it("valide CatalogCategoryPageSchema, ParseCatalogUrlRequestSchema et les schémas de paiement C6/A5", () => {
+    const page = CatalogCategoryPageSchema.parse({
+      marketplace: "SHEIN",
+      category: "women-dresses",
+      items: [
+        {
+          id: "cat_1",
+          marketplace: "SHEIN",
+          externalId: "sh-1",
+          sourceUrl: "https://www.shein.com/robe-p-1.html",
+          title: "Robe d'été",
+          images: ["https://cdn.example.com/robe.jpg"],
+          merchantPriceEurCents: 1999,
+          lastSyncedAt: "2026-12-02T10:00:00.000Z",
+        },
+      ],
+      nextCursor: "offset:1",
+      hasMore: true,
+    });
+    expect(page.hasMore).toBe(true);
+    expect(
+      ParseCatalogUrlRequestSchema.safeParse({ url: "https://www.zara.com/fr/p1" }).success,
+    ).toBe(true);
+    expect(ParseCatalogUrlRequestSchema.safeParse({ url: "not-a-url" }).success).toBe(false);
+
+    expect(PAYMENT_METHODS).toEqual(["AIRTEL_MONEY", "MOBICASH", "WAVE"]);
+    expect(PAYMENT_GATEWAYS).toEqual(["MANUAL", "MOCK", "PAWAPAY", "CINETPAY", "NOTCHPAY"]);
+    expect(PAYMENT_STATUSES).toEqual(["PENDING", "CONFIRMED", "REJECTED", "REFUNDED"]);
+    expect(PaymentMethodSchema.safeParse("AIRTEL_MONEY").success).toBe(true);
+    expect(MobileMoneyGatewayMethodSchema.safeParse("airtel").success).toBe(true);
+    expect(MobileMoneyGatewayMethodSchema.safeParse("mobicash").success).toBe(true);
+    expect(MobileMoneyGatewayMethodSchema.safeParse("wave").success).toBe(false);
+    expect(PaymentGatewayKindSchema.safeParse("MANUAL").success).toBe(true);
+    expect(PaymentStatusSchema.safeParse("CONFIRMED").success).toBe(true);
+
+    expect(
+      SubmitManualPaymentRequestSchema.safeParse({
+        method: "airtel",
+        transactionReference: "AM-2026-9988",
+        payerPhone: "+24107000001",
+        mediaFileId: "med_123",
+      }).success,
+    ).toBe(true);
+    expect(
+      SubmitManualPaymentRequestSchema.safeParse({
+        method: "AIRTEL_MONEY",
+        transactionReference: "AM-2026-9988",
+      }).success,
+    ).toBe(false);
+
+    expect(ConfirmPaymentRequestSchema.safeParse({ note: "Reçu Airtel vérifié" }).success).toBe(
+      true,
+    );
+    expect(
+      RejectPaymentRequestSchema.safeParse({ rejectionReason: "Capture illisible" }).success,
+    ).toBe(true);
+    expect(RejectPaymentRequestSchema.safeParse({ rejectionReason: "No" }).success).toBe(false);
   });
 });

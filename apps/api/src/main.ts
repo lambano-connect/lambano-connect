@@ -4,7 +4,9 @@ import { type NestNodeApplication, NodeAdapter } from "@nestjs/platform-node";
 import { AppModule } from "./app.module.js";
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestNodeApplication>(AppModule, new NodeAdapter());
+  const app = await NestFactory.create<NestNodeApplication>(AppModule, new NodeAdapter(), {
+    rawBody: true,
+  });
   app.enableShutdownHooks();
   app.enableCors({
     origin: process.env.CORS_ORIGIN?.split(",") ?? true,
