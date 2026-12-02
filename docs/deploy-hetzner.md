@@ -66,7 +66,7 @@ Réponse attendue (HTTP 200) : JSON contenant `"status":"ok"`, `"service":"Lamba
 
 ## 4. Migrations PostgreSQL
 
-Appliquer les migrations Drizzle avant ou juste après le déploiement d'une nouvelle version :
+Les migrations SQL générées via `pnpm db:generate` se trouvent dans `apps/api/drizzle/`. Appliquer les migrations Drizzle (idempotentes via la table `drizzle.__drizzle_migrations`) avant ou juste après le déploiement d'une nouvelle version :
 
 ```bash
 DATABASE_URL="postgresql://<user>:<password>@<host>/<db>?sslmode=require" pnpm db:migrate
