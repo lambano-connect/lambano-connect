@@ -25,6 +25,8 @@ import {
   SendParcelRequestSchema,
   ShopPurchaseRequestSchema,
   SimulateQuoteToolInputSchema,
+  USER_ROLES,
+  UserRoleSchema,
 } from "./index.js";
 
 describe("@lambano/shared", () => {
@@ -78,6 +80,10 @@ describe("@lambano/shared", () => {
     expect(canTransition("IN_TRANSIT", "ARRIVED_IN_GABON", "operator_fr")).toBe(false);
     expect(canTransition("IN_TRANSIT", "ARRIVED_IN_GABON", "operator_ga")).toBe(true);
     expect(canTransition("REQUEST_RECEIVED", "QUOTE_READY", "operator_ga")).toBe(false);
+
+    expect(USER_ROLES).toEqual(["client", "operator_fr", "operator_ga", "admin"]);
+    expect(UserRoleSchema.safeParse("operator_fr").success).toBe(true);
+    expect(UserRoleSchema.safeParse("superadmin").success).toBe(false);
   });
 
   it("valide le format LAM-YYYY-NNNN, les modes de réception et les schémas C3/C4", () => {
