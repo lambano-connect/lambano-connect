@@ -2,11 +2,11 @@
 
 Monorepo du MVP (`apps/api`, `apps/web`, `apps/mobile`, `packages/shared`). La planification et le suivi se font dans le projet GitHub **Lambano Connect - MVP**.
 
+- **Guide de contribution & conventions** : [CONTRIBUTING.md](CONTRIBUTING.md)
+- **Périmètre MVP (source de vérité)** : [docs/MVP_SCOPE.md](docs/MVP_SCOPE.md)
 - **Organisation du travail** (projet GitHub, sprints, conventions) : [docs/PROJECT_SETUP.md](docs/PROJECT_SETUP.md)
 - **Architecture & Diagramme de base de données** : [docs/database-schema.md](docs/database-schema.md)
-- **Décisions d'architecture (ADR)** :
-  - [ADR 0001 — Stack technique & ORM](docs/adr/0001-stack-technique-et-orm.md)
-  - [ADR 0002 — Architecture AI-Ready : Omnibox C3, Generative Chat UI et Serveur MCP](docs/adr/0002-architecture-ia-chat-ui-et-mcp.md)
+- **Décisions d'architecture (ADR)** : [docs/adr/README.md](docs/adr/README.md) ([ADR 0001 — Stack technique & ORM](docs/adr/0001-stack-technique-et-orm.md), [ADR 0002 — Architecture AI-Ready & MCP](docs/adr/0002-architecture-ia-chat-ui-et-mcp.md))
 - **Scripts d'initialisation GitHub** : [scripts/](scripts/)
 
 ## Pile technique (Tech Stack)
@@ -23,12 +23,85 @@ Monorepo du MVP (`apps/api`, `apps/web`, `apps/mobile`, `packages/shared`). La p
 | **Domaine partagé (`packages/shared`)** | `Zod`, taux fixe `1 € = 655,957 FCFA`, machine à 10 états de commande, schémas catalogue & devis                                                  |
 | **Tests**                               | `Vitest` (unitaires/intégration) + `Playwright` (E2E avec profil Android 360 px)                                                                  |
 
+### Pourquoi `pnpm` + `Turborepo` ?
+
+- **`pnpm` (v10)** : gestion stricte des espaces de travail (`apps/*`, `packages/*`), `node-linker=hoisted` dans `.npmrc` pour une résolution immédiate avec Metro/Expo, et `pnpm.overrides` verrouillant une version unique de `react` (`19.3.1`) entre Next.js et Expo.
+- **`Turborepo`** : orchestration des pipelines `lint`, `typecheck`, `test` et `build` avec dépendance amont automatique (`"dependsOn": ["^build"]`) garantissant que `@lambano/shared` est compilé avant les applications et mis en cache.
+
 ## Démarrage rapide
+
+### 1. Prérequis
+
+- **Node.js** `>= 22.0.0`
+- **pnpm** `>= 10.0.0` (`corepack enable`)
+- **Docker** (pour PostgreSQL 16 et Redis 7 en local)
+- **Expo Go** / émulateur Android ou simulateur iOS pour l'application mobile
+
+### 2. Cloner et installer les dépendances
+
+```bash
+git clone https://github.com/lambano-connect/lambano-connect.git
+cd lambano-connect
+pnpm install
+```
+
+### 3. Configurer les variables d'environnement
+
+Copier le modèle racine ainsi que celui de chaque application (aucun secret réel n'est versionné) :
 
 ```bash
 cp .env.example .env
-pnpm install
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env
+cp apps/mobile/.env.example apps/mobile/.env
+```
 
+> **Note (`apps/api`) :** `apps/api` n'utilise pas `dotenv` en dépendance runtime. Avant de lancer l'API ou `pnpm dev`, exporter les variables dans le shell (`set -a && source apps/api/.env && set +a`) ou passer `--env-file=apps/api/.env` à Node.js (`>= 22`).
+
+### 4. Démarrer PostgreSQL & Redis en local
+
+```bash
+docker run -d --name lambano-postgres \
+  -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=lambano \
+  -p 5432:5432 postgres:16-alpine
+
+docker run -d --name lambano-redis -p 6379:6379 redis:7-alpine
+```
+
+Appliquer ensuite les migrations Drizzle (une fois générées dans `apps/api/drizzle/`) :
+
+```bash
+set -a && source apps/api/.env && set +a
+pnpm db:migrate
+```
+
+### 5. Lancer les trois applications
+
+**Option A — Tout lancer via Turborepo :**
+
+```bash
+pnpm --filter @lambano/shared build
+set -a && source apps/api/.env && set +a
+pnpm dev
+```
+
+**Option B — Lancer chaque application séparément (3 terminaux) :**
+
+```bash
+# Terminal 1 : API NestJS (http://localhost:4000/health)
+set -a && source apps/api/.env && set +a
+pnpm --filter @lambano/api dev
+
+# Terminal 2 : Web Next.js (http://localhost:3000)
+pnpm --filter @lambano/web dev
+
+# Terminal 3 : Mobile Expo (Metro bundler)
+pnpm --filter @lambano/mobile dev
+```
+
+### 6. Vérifications et builds
+
+```bash
 # Vérification complète du monorepo
 pnpm lint        # Biome check (TS, TSX, CSS Tailwind)
 pnpm typecheck   # tsc --noEmit sur tous les paquets
@@ -40,6 +113,8 @@ pnpm test:e2e    # Playwright (profil Android 360 px + Desktop)
 pnpm --filter @lambano/mobile eas:preview:android
 pnpm --filter @lambano/mobile eas:testflight
 ```
+
+Voir aussi [CONTRIBUTING.md](CONTRIBUTING.md) pour la Definition of Done, le nommage des branches et les règles d'ingénierie.
 
 ## Documentation (`docs/`)
 
