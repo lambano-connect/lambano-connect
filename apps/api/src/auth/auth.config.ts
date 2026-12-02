@@ -1,8 +1,8 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { bearer } from "better-auth/plugins";
-import type { Database } from "../db/index";
-import * as schema from "../db/schema";
+import type { Database } from "../db/index.js";
+import * as schema from "../db/schema.js";
 
 export function createAuth(db: Database) {
   return betterAuth({

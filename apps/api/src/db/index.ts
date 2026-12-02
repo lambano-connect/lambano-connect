@@ -1,6 +1,6 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import * as schema from "./schema";
+import * as schema from "./schema.js";
 
 export function createDb(connectionString = process.env.DATABASE_URL) {
   if (!connectionString) {
@@ -11,4 +11,4 @@ export function createDb(connectionString = process.env.DATABASE_URL) {
 }
 
 export type Database = ReturnType<typeof createDb>;
-export * from "./schema";
+export * from "./schema.js";

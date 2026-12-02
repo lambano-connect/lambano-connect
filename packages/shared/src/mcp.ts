@@ -5,8 +5,8 @@ import {
   ORDER_NUMBER_REGEX,
   ParcelCategorySchema,
   ReceptionModeSchema,
-} from "./schemas";
-import { ORDER_STATUSES, type UserRole } from "./statuses";
+} from "./schemas.js";
+import { ORDER_STATUSES, type UserRole } from "./statuses.js";
 
 /**
  * Règle d'or IA Lambano Connect (Business Model 2026 §14 & ADR 0002) :
