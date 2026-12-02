@@ -109,6 +109,7 @@ export const ORDER_STATUS_META: Record<AnyOrderStatus, StatusMetadata> = {
 
 export const USER_ROLES = ["client", "operator_fr", "operator_ga", "admin"] as const;
 export type UserRole = (typeof USER_ROLES)[number];
+export const UserRoleSchema = z.enum(USER_ROLES);
 
 export const ALLOWED_TRANSITIONS: Record<AnyOrderStatus, readonly AnyOrderStatus[]> = {
   REQUEST_RECEIVED: ["QUOTE_READY", "CANCELLED"],

@@ -1,7 +1,11 @@
 import { Module } from "@nestjs/common";
+import { APP_GUARD } from "@nestjs/core";
 import { AdminModule } from "./admin/admin.module.js";
+import { AuthGuard } from "./auth/auth.guard.js";
 import { AuthModule } from "./auth/auth.module.js";
+import { RolesGuard } from "./auth/roles.guard.js";
 import { CatalogModule } from "./catalog/catalog.module.js";
+import { DatabaseModule } from "./db/database.module.js";
 import { HealthController } from "./health.controller.js";
 import { LogisticsModule } from "./logistics/logistics.module.js";
 import { NotificationsModule } from "./notifications/notifications.module.js";
@@ -11,6 +15,7 @@ import { PricingModule } from "./pricing/pricing.module.js";
 
 @Module({
   imports: [
+    DatabaseModule,
     AuthModule,
     CatalogModule,
     PricingModule,
@@ -21,5 +26,15 @@ import { PricingModule } from "./pricing/pricing.module.js";
     AdminModule,
   ],
   controllers: [HealthController],
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: AuthGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: RolesGuard,
+    },
+  ],
 })
 export class AppModule {}

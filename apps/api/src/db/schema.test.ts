@@ -108,7 +108,11 @@ describe("Drizzle PostgreSQL schema & migration (#5)", () => {
     };
     expect(journal.entries.length).toBeGreaterThanOrEqual(1);
 
-    const firstSqlPath = path.join(drizzleDir, `${journal.entries[0].tag}.sql`);
+    const firstEntry = journal.entries[0];
+    expect(firstEntry).toBeDefined();
+    if (!firstEntry) return;
+
+    const firstSqlPath = path.join(drizzleDir, `${firstEntry.tag}.sql`);
     expect(fs.existsSync(firstSqlPath)).toBe(true);
 
     const sql = fs.readFileSync(firstSqlPath, "utf8");
