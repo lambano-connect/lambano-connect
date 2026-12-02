@@ -118,3 +118,70 @@ export const SendParcelRequestSchema = z.object({
   receptionMode: ReceptionModeSchema,
 });
 export type SendParcelRequest = z.infer<typeof SendParcelRequestSchema>;
+
+/** Page de catalogue paginée retournée par CatalogProvider.listCategory (E1–E4 / synchro) */
+export const CatalogCategoryPageSchema = z.object({
+  marketplace: MarketplaceSourceSchema,
+  category: z.string().min(1),
+  items: z.array(CatalogProductSchema),
+  nextCursor: z.string().min(1).nullable(),
+  hasMore: z.boolean(),
+});
+export type CatalogCategoryPage = z.infer<typeof CatalogCategoryPageSchema>;
+
+/** C3 — Requête d'extraction d'un produit depuis une URL collée */
+export const ParseCatalogUrlRequestSchema = z.object({
+  url: z.string().trim().url("Veuillez fournir une URL produit valide."),
+});
+export type ParseCatalogUrlRequest = z.infer<typeof ParseCatalogUrlRequestSchema>;
+
+export const PAYMENT_METHODS = ["AIRTEL_MONEY", "MOBICASH", "WAVE"] as const;
+export const PaymentMethodSchema = z.enum(PAYMENT_METHODS);
+export type PaymentMethod = z.infer<typeof PaymentMethodSchema>;
+
+export const MOBILE_MONEY_GATEWAY_METHODS = ["airtel", "mobicash"] as const;
+export const MobileMoneyGatewayMethodSchema = z.enum(MOBILE_MONEY_GATEWAY_METHODS);
+export type MobileMoneyGatewayMethod = z.infer<typeof MobileMoneyGatewayMethodSchema>;
+
+export const PAYMENT_GATEWAYS = ["MANUAL", "MOCK", "PAWAPAY", "CINETPAY", "NOTCHPAY"] as const;
+export const PaymentGatewayKindSchema = z.enum(PAYMENT_GATEWAYS);
+export type PaymentGatewayKind = z.infer<typeof PaymentGatewayKindSchema>;
+
+export const PAYMENT_STATUSES = ["PENDING", "CONFIRMED", "REJECTED", "REFUNDED"] as const;
+export const PaymentStatusSchema = z.enum(PAYMENT_STATUSES);
+export type PaymentStatus = z.infer<typeof PaymentStatusSchema>;
+
+/** C6 — Soumission d'une preuve de paiement manuel (Mobile Money + capture R2) */
+export const SubmitManualPaymentRequestSchema = z
+  .object({
+    quoteId: z.string().min(1).optional(),
+    method: z.enum(["AIRTEL_MONEY", "MOBICASH", "airtel", "mobicash"]),
+    transactionReference: z
+      .string()
+      .trim()
+      .min(3, "La référence de transaction doit contenir au moins 3 caractères.")
+      .max(120),
+    payerPhone: z.string().trim().min(8).max(25).optional(),
+    mediaFileId: z.string().min(1).optional(),
+    r2ObjectKey: z.string().min(1).optional(),
+  })
+  .refine((data) => Boolean(data.mediaFileId || data.r2ObjectKey), {
+    message: "Une capture d'écran justificative (mediaFileId ou r2ObjectKey) est requise.",
+  });
+export type SubmitManualPaymentRequest = z.infer<typeof SubmitManualPaymentRequestSchema>;
+
+/** A5 — Confirmation d'un paiement manuel par un administrateur */
+export const ConfirmPaymentRequestSchema = z.object({
+  note: z.string().trim().max(500).optional(),
+});
+export type ConfirmPaymentRequest = z.infer<typeof ConfirmPaymentRequestSchema>;
+
+/** A5 — Rejet d'un paiement manuel par un administrateur */
+export const RejectPaymentRequestSchema = z.object({
+  rejectionReason: z
+    .string()
+    .trim()
+    .min(3, "Le motif de rejet doit contenir au moins 3 caractères.")
+    .max(500),
+});
+export type RejectPaymentRequest = z.infer<typeof RejectPaymentRequestSchema>;

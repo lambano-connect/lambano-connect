@@ -60,6 +60,8 @@ export class DrizzleAuditLogWriter implements AuditLogWriter {
   }
 }
 
+export type AuditLogTx = Pick<Database, "insert">;
+
 @Injectable()
 export class AuditLogService {
   private readonly writer: AuditLogWriter;
@@ -81,8 +83,8 @@ export class AuditLogService {
     }
   }
 
-  async record(input: AuditLogEntryInput): Promise<AuditLogRecord> {
-    const entry: AuditLogRecord = {
+  private buildEntry(input: AuditLogEntryInput): AuditLogRecord {
+    return {
       id: crypto.randomUUID(),
       actorUserId: input.actorUserId,
       action: input.action,
@@ -92,6 +94,30 @@ export class AuditLogService {
       after: input.after ?? null,
       createdAt: new Date(),
     };
+  }
+
+  async record(input: AuditLogEntryInput): Promise<AuditLogRecord> {
+    const entry = this.buildEntry(input);
+    await this.writer.write(entry);
+    return entry;
+  }
+
+  async recordInTransaction(tx: AuditLogTx, input: AuditLogEntryInput): Promise<AuditLogRecord> {
+    const entry = this.buildEntry(input);
+    if (this.writer instanceof DrizzleAuditLogWriter) {
+      await tx.insert(auditLogs).values({
+        id: entry.id,
+        actorUserId: entry.actorUserId,
+        action: entry.action,
+        entityType: entry.entityType,
+        entityId: entry.entityId,
+        before: entry.before,
+        after: entry.after,
+        createdAt: entry.createdAt,
+      });
+      return entry;
+    }
+
     await this.writer.write(entry);
     return entry;
   }
