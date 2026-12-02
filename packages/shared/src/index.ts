@@ -1,4 +1,5 @@
 export * from "./mcp.js";
+export * from "./media.js";
 export * from "./money.js";
 export * from "./schemas.js";
 export * from "./statuses.js";
