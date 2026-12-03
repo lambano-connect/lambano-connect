@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { ConfigModule } from "@nestjs/config";
 import { APP_FILTER, APP_GUARD } from "@nestjs/core";
 import { McpModule } from "@nestjs/mcp";
 import { AdminModule } from "./admin/admin.module.js";
@@ -21,6 +22,10 @@ import { UploadsModule } from "./uploads/uploads.module.js";
 
 @Module({
   imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      envFilePath: [".env", "../../.env"],
+    }),
     ObservabilityModule,
     DatabaseModule,
     AuthModule,

@@ -1,3 +1,4 @@
+export * from "./i18n.js";
 export * from "./mcp.js";
 export * from "./media.js";
 export * from "./money.js";
