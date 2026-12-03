@@ -4,6 +4,7 @@ import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { signOutSession } from "@/lib/auth-client";
+import { resetWebUser } from "@/lib/observability/posthog-web";
 
 export function AdminSignOutButton() {
   const router = useRouter();
@@ -12,6 +13,7 @@ export function AdminSignOutButton() {
   async function handleSignOut() {
     setLoading(true);
     await signOutSession();
+    resetWebUser();
     router.push("/connexion");
     router.refresh();
   }

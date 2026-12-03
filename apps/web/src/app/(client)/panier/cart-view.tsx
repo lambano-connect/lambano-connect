@@ -19,6 +19,7 @@ import {
   type LocalCartState,
   parseStoredCart,
 } from "@/lib/cart-storage";
+import { trackQuoteRequested } from "@/lib/observability/posthog-web";
 
 export function CartView() {
   const [cart, setCart] = useState<LocalCartState | null>(null);
@@ -220,7 +221,20 @@ export function CartView() {
         </p>
 
         <Button asChild className="w-full">
-          <Link href="/connexion?next=/panier">Continuer pour demander mon devis</Link>
+          <Link
+            href="/connexion?next=/panier"
+            onClick={() => {
+              trackQuoteRequested({
+                itemCount: cart.items.length,
+                receptionMode: cart.receptionMode,
+                amountEurCents: subtotalEurCents,
+                amountFcfa: subtotalFcfa,
+                channel: "cart",
+              });
+            }}
+          >
+            Continuer pour demander mon devis
+          </Link>
         </Button>
       </aside>
     </div>

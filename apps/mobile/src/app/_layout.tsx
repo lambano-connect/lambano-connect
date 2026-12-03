@@ -8,8 +8,33 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/ui/button";
 import { ErrorState, LoadingState } from "@/components/ui/screen-state";
 import { AuthSessionProvider, useAuthSession } from "@/lib/auth-context";
+import {
+  captureMobileException,
+  initMobileSentry,
+  wrapRootWithSentry,
+} from "@/lib/observability/sentry-mobile";
 import { createMobileQueryClient, setupAppStateFocusListener } from "@/lib/query-client";
 import { isOperatorRole, isRouteAllowedForRole, resolveLandingRoute } from "@/lib/role-routing";
+
+initMobileSentry();
+
+export function ErrorBoundary({ error, retry }: { error: Error; retry: () => void }) {
+  useEffect(() => {
+    captureMobileException(error);
+  }, [error]);
+
+  return (
+    <SafeAreaProvider>
+      <SafeAreaView className="flex-1 justify-center bg-white px-5">
+        <ErrorState
+          title="Incident technique"
+          message="Une erreur inattendue est survenue. Aucune donnée personnelle n'a été transmise."
+          onRetry={retry}
+        />
+      </SafeAreaView>
+    </SafeAreaProvider>
+  );
+}
 
 export function RootNavigationGate() {
   const router = useRouter();
@@ -98,7 +123,7 @@ export function RootNavigationGate() {
   );
 }
 
-export default function RootLayout() {
+function RootLayout() {
   const [queryClient] = useState(() => createMobileQueryClient());
 
   return (
@@ -112,3 +137,5 @@ export default function RootLayout() {
     </SafeAreaProvider>
   );
 }
+
+export default wrapRootWithSentry(RootLayout);

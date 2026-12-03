@@ -11,6 +11,7 @@ import {
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { LambanoLogo } from "@/components/brand/lambano-logo";
+import { WebUserIdentifier } from "@/components/observability/web-user-identifier";
 import type { ServerSessionUser } from "@/lib/server-auth";
 import { AdminSignOutButton } from "./admin-sign-out-button";
 
@@ -32,6 +33,7 @@ export interface AdminShellProps {
 export function AdminShell({ user, children }: AdminShellProps) {
   return (
     <div className="min-h-screen bg-[#F4F4F5] text-[#09090B] md:grid md:grid-cols-[260px_1fr]">
+      <WebUserIdentifier userId={user.id} />
       <aside className="flex flex-col justify-between bg-[#09090B] p-4 text-white">
         <div className="space-y-6">
           <div className="flex items-center justify-between gap-3 border-b border-zinc-800 pb-4">

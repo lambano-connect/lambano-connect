@@ -1,5 +1,6 @@
 import { BRAND_NAME, BRAND_PROMISE } from "@lambano/shared";
 import type { Metadata } from "next";
+import { ObservabilityProvider } from "@/components/observability/observability-provider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -14,7 +15,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fr">
-      <body className="min-h-screen bg-white text-zinc-950 antialiased">{children}</body>
+      <body className="min-h-screen bg-white text-zinc-950 antialiased">
+        <ObservabilityProvider>{children}</ObservabilityProvider>
+      </body>
     </html>
   );
 }

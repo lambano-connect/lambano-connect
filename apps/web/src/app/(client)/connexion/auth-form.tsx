@@ -11,6 +11,7 @@ import {
   signUpWithEmail,
   signUpWithPhone,
 } from "@/lib/auth-client";
+import { identifyWebUser } from "@/lib/observability/posthog-web";
 import { resolveSafeNextPath } from "@/lib/safe-redirect";
 import { cn } from "@/lib/utils";
 
@@ -74,6 +75,11 @@ export function AuthForm({ nextPath, resetToken, initialError }: AuthFormProps) 
       return;
     }
 
+    const signedInUserId = (result.data as { user?: { id?: string } } | null)?.user?.id;
+    if (signedInUserId) {
+      identifyWebUser(signedInUserId);
+    }
+
     setSuccessMessage("Connexion réussie. Redirection en cours...");
     router.push(safeNext);
     router.refresh();
@@ -123,6 +129,11 @@ export function AuthForm({ nextPath, resetToken, initialError }: AuthFormProps) 
     if (!result.ok) {
       setErrorMessage(result.error ?? "Impossible de créer ton compte pour le moment.");
       return;
+    }
+
+    const signedUpUserId = (result.data as { user?: { id?: string } } | null)?.user?.id;
+    if (signedUpUserId) {
+      identifyWebUser(signedUpUserId);
     }
 
     setSuccessMessage("Ton compte Lambano est prêt. Redirection en cours...");

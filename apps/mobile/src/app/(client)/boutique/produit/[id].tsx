@@ -1,7 +1,7 @@
 import { eurCentsToFcfa, formatEurCents, formatFcfa } from "@lambano/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import {
 import { WhatsAppButton } from "@/components/ui/whatsapp-button";
 import { useSlowConnection } from "@/lib/api-client";
 import { fetchProductById, getMarketplaceLabel } from "@/lib/catalog-api";
+import { trackCatalogProductViewed, trackQuoteRequested } from "@/lib/observability/posthog-mobile";
 import { cn } from "@/lib/utils";
 
 export default function ProductDetailScreen() {
@@ -39,6 +40,21 @@ export default function ProductDetailScreen() {
   });
 
   const product = productQuery.data?.product ?? null;
+  const trackedProductIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!product?.id || trackedProductIdRef.current === product.id) {
+      return;
+    }
+    trackedProductIdRef.current = product.id;
+    void trackCatalogProductViewed({
+      productId: product.id,
+      marketplace: product.marketplace,
+      category: product.category,
+      amountEurCents: product.merchantPriceEurCents,
+      source: "catalog",
+    });
+  }, [product?.category, product?.id, product?.marketplace, product?.merchantPriceEurCents]);
 
   return (
     <SafeAreaView className="flex-1 bg-white">
@@ -195,6 +211,16 @@ export default function ProductDetailScreen() {
               variant="default"
               label="Demander mon devis sur WhatsApp"
               message={`Bonjour Lambano Connect, je souhaite un devis pour : ${product.title}${selectedSize ? ` (taille ${selectedSize})` : ""}${selectedColor ? ` (${selectedColor})` : ""} — ${product.sourceUrl}`}
+              onPress={() => {
+                void trackQuoteRequested({
+                  productId: product.id,
+                  marketplace: product.marketplace,
+                  category: product.category,
+                  amountEurCents: product.merchantPriceEurCents,
+                  channel: "whatsapp",
+                  source: "catalog",
+                });
+              }}
             />
 
             <View className="rounded-xl border border-[#E4E4E7] bg-[#F4F4F5] p-3.5">

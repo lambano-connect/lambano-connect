@@ -6,6 +6,7 @@ import {
   fetchCurrentSession,
   signOutSession,
 } from "./auth-client";
+import { identifyMobileUser, resetMobileUser } from "./observability/posthog-mobile";
 
 export const AUTH_SESSION_QUERY_KEY = ["auth", "session"] as const;
 
@@ -34,6 +35,7 @@ const AuthSessionContext = React.createContext<AuthSessionContextValue | null>(n
 export function AuthSessionProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
   const [pendingSignOutRedirect, setPendingSignOutRedirect] = React.useState<string | null>(null);
+  const wasIdentifiedRef = React.useRef(false);
 
   const clearPendingSignOutRedirect = React.useCallback(() => {
     setPendingSignOutRedirect(null);
@@ -60,6 +62,20 @@ export function AuthSessionProvider({ children }: { children: React.ReactNode })
         ? "authenticated"
         : "unauthenticated";
 
+  const authenticatedUserId = sessionQuery.data?.user?.id ?? null;
+
+  React.useEffect(() => {
+    if (status === "authenticated" && authenticatedUserId) {
+      wasIdentifiedRef.current = true;
+      void identifyMobileUser(authenticatedUserId);
+      return;
+    }
+    if (status === "unauthenticated" && wasIdentifiedRef.current) {
+      wasIdentifiedRef.current = false;
+      void resetMobileUser();
+    }
+  }, [authenticatedUserId, status]);
+
   const value: AuthSessionContextValue = {
     status,
     session: sessionQuery.data ?? null,
@@ -80,6 +96,8 @@ export function AuthSessionProvider({ children }: { children: React.ReactNode })
     },
     signOut: async (options) => {
       await signOutSession();
+      wasIdentifiedRef.current = false;
+      void resetMobileUser();
       setPendingSignOutRedirect(options?.redirectTo ?? null);
       queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, null);
       queryClient.removeQueries({ queryKey: ["orders"] });
@@ -87,6 +105,8 @@ export function AuthSessionProvider({ children }: { children: React.ReactNode })
       queryClient.removeQueries({ queryKey: ["operator"] });
     },
     continueAsGuest: () => {
+      wasIdentifiedRef.current = false;
+      void resetMobileUser();
       setPendingSignOutRedirect(null);
       queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, null);
     },

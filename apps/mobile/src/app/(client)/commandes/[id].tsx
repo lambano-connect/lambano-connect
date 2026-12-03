@@ -1,6 +1,7 @@
 import { formatFcfa, RECEPTION_MODE_LABELS, type ReceptionMode } from "@lambano/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useRef } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ import {
 import { StatusBadge } from "@/components/ui/status-badge";
 import { WhatsAppButton } from "@/components/ui/whatsapp-button";
 import { useSlowConnection } from "@/lib/api-client";
+import { trackQuoteViewed } from "@/lib/observability/posthog-mobile";
 import { fetchOrderById } from "@/lib/orders-api";
 
 export default function OrderDetailScreen() {
@@ -29,6 +31,32 @@ export default function OrderDetailScreen() {
   });
 
   const detail = orderQuery.data?.detail ?? null;
+  const trackedQuoteViewKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!detail?.order.id || detail.order.status !== "QUOTE_READY") {
+      return;
+    }
+    const dedupKey = `${detail.order.id}:${detail.order.status}`;
+    if (trackedQuoteViewKeyRef.current === dedupKey) {
+      return;
+    }
+    trackedQuoteViewKeyRef.current = dedupKey;
+    void trackQuoteViewed({
+      orderId: detail.order.id,
+      orderNumber: detail.order.orderNumber,
+      amountFcfa: detail.order.totalFcfa ?? undefined,
+      receptionMode: detail.order.receptionMode ?? undefined,
+      status: detail.order.status,
+      source: "order_detail",
+    });
+  }, [
+    detail?.order.id,
+    detail?.order.orderNumber,
+    detail?.order.receptionMode,
+    detail?.order.status,
+    detail?.order.totalFcfa,
+  ]);
 
   return (
     <SafeAreaView className="flex-1 bg-white">

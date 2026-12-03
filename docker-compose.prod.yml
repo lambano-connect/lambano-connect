@@ -39,6 +39,10 @@ services:
       R2_ENDPOINT: ${R2_ENDPOINT:-}
       CATALOG_PROVIDER: ${CATALOG_PROVIDER:-mock}
       PAYMENT_GATEWAY: ${PAYMENT_GATEWAY:-manual}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
+      SENTRY_RELEASE: ${SENTRY_RELEASE:-}
+      SENTRY_ENABLED: ${SENTRY_ENABLED:-}
     networks:
       - lambano-internal
 

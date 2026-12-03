@@ -6,7 +6,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "tsx watch src/main.ts",
-    "start": "node dist/main.js",
+    "start": "node --enable-source-maps dist/main.js",
+    "sentry:sourcemaps": "node scripts/upload-sourcemaps.mjs",
     "lint": "biome check src",
     "typecheck": "tsc -p tsconfig.typecheck.json --noEmit",
     "test": "vitest run",
@@ -20,6 +21,7 @@
     "@nestjs/common": "^12.5.0",
     "@nestjs/core": "^12.5.0",
     "@nestjs/platform-node": "^12.5.0",
+    "@sentry/nestjs": "^11.23.0",
     "better-auth": "^1.7.22",
     "drizzle-orm": "^0.45.4",
     "postgres": "^3.4.5",
@@ -28,6 +30,7 @@
   },
   "devDependencies": {
     "@nestjs/testing": "^12.5.0",
+    "@sentry/cli": "^3.8.2",
     "@types/node": "^24.0.0",
     "drizzle-kit": "^0.31.11",
     "tsx": "^4.19.2",

@@ -14,6 +14,7 @@ import {
 import { WhatsAppButton } from "@/components/ui/whatsapp-button";
 import { useSlowConnection } from "@/lib/api-client";
 import { useAuthSession } from "@/lib/auth-context";
+import { trackQuoteRequested } from "@/lib/observability/posthog-mobile";
 import { fetchClientOrders } from "@/lib/orders-api";
 
 export default function ClientHomeScreen() {
@@ -85,6 +86,12 @@ export default function ClientHomeScreen() {
           <WhatsAppButton
             label="Envoyer un colis via WhatsApp"
             message="Bonjour Lambano Connect, je souhaite envoyer un colis vers Libreville."
+            onPress={() => {
+              void trackQuoteRequested({
+                channel: "whatsapp",
+                source: "home",
+              });
+            }}
           />
         </View>
 

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { addOrIncrementCartItem, CART_STORAGE_KEY, parseStoredCart } from "@/lib/cart-storage";
+import { trackQuoteRequested } from "@/lib/observability/posthog-web";
 
 export interface AddToCartButtonProps {
   product: CatalogProduct;
@@ -30,6 +31,15 @@ export function AddToCartButton({ product }: AddToCartButtonProps) {
       estimatedWeightGrams: product.estimatedWeightGrams,
     });
     window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(nextState));
+    trackQuoteRequested({
+      productId: product.id,
+      marketplace: product.marketplace,
+      category: product.category,
+      quantity,
+      amountEurCents: product.merchantPriceEurCents * quantity,
+      channel: "cart",
+      source: "catalog",
+    });
     setAddedMessage("Article ajouté à ton panier. Tu peux ajuster tes options à tout moment.");
   }
 

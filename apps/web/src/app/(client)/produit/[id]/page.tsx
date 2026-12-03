@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddToCartButton } from "@/components/catalog/add-to-cart-button";
 import { ProductImage } from "@/components/catalog/product-image";
+import { ProductViewTracker } from "@/components/observability/product-view-tracker";
 import { Button } from "@/components/ui/button";
 import { fetchProductById, getMarketplaceLabel } from "@/lib/catalog-api";
 
@@ -46,6 +47,12 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
 
   return (
     <div className="space-y-6">
+      <ProductViewTracker
+        productId={product.id}
+        marketplace={product.marketplace}
+        category={product.category}
+        amountEurCents={product.merchantPriceEurCents}
+      />
       <Link
         href="/boutique"
         className="inline-flex min-h-[44px] items-center text-sm font-semibold text-[#A00F48] underline underline-offset-4"

@@ -9,6 +9,7 @@ export interface WhatsAppButtonProps {
   message?: string;
   variant?: "default" | "secondary" | "outline";
   className?: string;
+  onPress?: () => void;
 }
 
 export async function openWhatsAppSupport(
@@ -41,11 +42,13 @@ export function WhatsAppButton({
   message,
   variant = "outline",
   className,
+  onPress,
 }: WhatsAppButtonProps) {
   const [openError, setOpenError] = useState<string | null>(null);
 
   async function handlePress() {
     setOpenError(null);
+    onPress?.();
     const result = await openWhatsAppSupport(message);
     if (!result.ok) {
       setOpenError(result.error);
