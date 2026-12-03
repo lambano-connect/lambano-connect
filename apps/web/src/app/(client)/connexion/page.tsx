@@ -1,7 +1,7 @@
 import { AuthForm } from "./auth-form";
 
 interface ConnexionPageProps {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; token?: string; error?: string }>;
 }
 
 export default async function ConnexionPage({ searchParams }: ConnexionPageProps) {
@@ -21,7 +21,15 @@ export default async function ConnexionPage({ searchParams }: ConnexionPageProps
         </p>
       </div>
 
-      <AuthForm nextPath={resolved.next} />
+      <AuthForm
+        nextPath={resolved.next}
+        resetToken={resolved.token}
+        initialError={
+          resolved.error === "INVALID_TOKEN"
+            ? "Ce lien de réinitialisation est invalide ou expiré. Demande un nouveau lien."
+            : undefined
+        }
+      />
     </div>
   );
 }

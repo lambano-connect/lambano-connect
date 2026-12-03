@@ -10,7 +10,17 @@ function wantsJsonResponse(request: NextRequest): boolean {
   return accept.includes("application/json") && !accept.includes("text/html");
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
 function buildForbiddenHtml(role: string): string {
+  const safeRole = escapeHtml(role);
   return `<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -30,7 +40,7 @@ function buildForbiddenHtml(role: string): string {
   <main>
     <span class="badge">Erreur 403 · Accès refusé</span>
     <h1>Espace réservé à l'administration</h1>
-    <p>Ton compte actuel (rôle : <strong>${role}</strong>) n'autorise pas l'accès au back-office Lambano Connect.</p>
+    <p>Ton compte actuel (rôle : <strong>${safeRole}</strong>) n'autorise pas l'accès au back-office Lambano Connect.</p>
     <a href="/">Retourner à l'accueil</a>
   </main>
 </body>
