@@ -77,6 +77,28 @@ describe("server-auth & middleware /admin/* (AC 7)", () => {
     expect(body.code).toBe("FORBIDDEN");
   });
 
+  it("échappe le rôle HTML dans la page 403 par défense en profondeur", async () => {
+    const request = new NextRequest("http://localhost:3000/admin");
+    const response = await handleAdminMiddleware(request, async () => ({
+      status: "authenticated",
+      data: {
+        session: { id: "s1", userId: "u1", expiresAt: "2026-12-31T00:00:00Z" },
+        user: {
+          id: "u1",
+          name: "Client",
+          email: "c@lambano.ga",
+          phone: null,
+          role: '<script>alert("xss")</script>' as unknown as "client",
+        },
+      },
+    }));
+
+    expect(response.status).toBe(403);
+    const html = await response.text();
+    expect(html).not.toContain("<script>");
+    expect(html).toContain("&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;");
+  });
+
   it("laisse passer un administrateur authentifié (role === admin)", async () => {
     const request = new NextRequest("http://localhost:3000/admin");
     const response = await handleAdminMiddleware(request, async () => ({
@@ -190,5 +212,79 @@ describe("proxy Better-Auth /api/auth/[...all]", () => {
     );
 
     expect(response.status).toBe(502);
+  });
+
+  it("propage HTTP 204 No Content (OPTIONS) sans erreur 502 et conserve les en-têtes CORS", async () => {
+    const mockFetch = vi.fn(
+      async () =>
+        new Response(null, {
+          status: 204,
+          headers: {
+            "access-control-allow-origin": "http://127.0.0.1:3010",
+            "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+            "access-control-allow-headers": "Content-Type,Authorization",
+            "access-control-allow-credentials": "true",
+            vary: "Origin",
+          },
+        }),
+    );
+
+    const request = new NextRequest("http://127.0.0.1:3010/api/auth/get-session", {
+      method: "OPTIONS",
+      headers: {
+        origin: "http://127.0.0.1:3010",
+        "access-control-request-method": "GET",
+      },
+    });
+
+    const response = await proxyAuthRequest(
+      request,
+      ["get-session"],
+      mockFetch as unknown as typeof fetch,
+    );
+
+    expect(response.status).toBe(204);
+    expect(response.headers.get("access-control-allow-origin")).toBe("http://127.0.0.1:3010");
+    expect(response.headers.get("access-control-allow-methods")).toBe(
+      "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+    );
+    expect(response.headers.get("access-control-allow-headers")).toBe("Content-Type,Authorization");
+    expect(response.headers.get("access-control-allow-credentials")).toBe("true");
+    expect(response.headers.get("vary")).toBe("Origin");
+    expect(await response.text()).toBe("");
+  });
+
+  it("transmet PUT, PATCH et DELETE proprement (avec ou sans corps)", async () => {
+    for (const method of ["PUT", "PATCH", "DELETE"] as const) {
+      const mockFetch = vi.fn(
+        async () =>
+          new Response(method === "DELETE" ? null : JSON.stringify({ ok: true }), {
+            status: method === "DELETE" ? 204 : 200,
+            headers: method === "DELETE" ? undefined : { "content-type": "application/json" },
+          }),
+      );
+
+      const request = new NextRequest("http://localhost:3000/api/auth/update-user", {
+        method,
+        headers: method === "DELETE" ? undefined : { "content-type": "application/json" },
+        body: method === "DELETE" ? undefined : JSON.stringify({ name: "Grace" }),
+      });
+
+      const response = await proxyAuthRequest(
+        request,
+        ["update-user"],
+        mockFetch as unknown as typeof fetch,
+      );
+
+      expect(response.status).toBe(method === "DELETE" ? 204 : 200);
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+      const callArgs = mockFetch.mock.calls[0] as unknown as [string, RequestInit];
+      expect(callArgs[1]?.method).toBe(method);
+      if (method === "DELETE") {
+        expect(callArgs[1]?.body).toBeUndefined();
+      } else {
+        expect(callArgs[1]?.body).toBeInstanceOf(ArrayBuffer);
+      }
+    }
   });
 });

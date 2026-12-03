@@ -55,9 +55,9 @@ export function LambanoLogo({
     <Link
       href={href}
       className="inline-flex min-h-[44px] items-center rounded-lg px-1 py-1 transition-opacity hover:opacity-90"
-      aria-label="Lambano Connect — Accueil"
     >
       {content}
+      <span className="sr-only">{compact ? " CONNECT — Accueil" : " — Accueil"}</span>
     </Link>
   );
 }

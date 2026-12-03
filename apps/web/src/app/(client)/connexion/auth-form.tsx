@@ -6,31 +6,31 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   requestPasswordReset,
+  resetPassword,
   signInWithIdentifier,
   signUpWithEmail,
   signUpWithPhone,
 } from "@/lib/auth-client";
+import { resolveSafeNextPath } from "@/lib/safe-redirect";
 import { cn } from "@/lib/utils";
 
-type AuthMode = "login" | "signup" | "forgot";
+type AuthMode = "login" | "signup" | "forgot" | "reset";
 type SignupChannel = "phone" | "email";
+
+export { resolveSafeNextPath };
 
 export interface AuthFormProps {
   nextPath?: string;
+  resetToken?: string;
+  initialError?: string;
 }
 
-function resolveSafeNextPath(rawNext: string | undefined): string {
-  if (!rawNext?.startsWith("/") || rawNext.startsWith("//")) {
-    return "/";
-  }
-  return rawNext;
-}
-
-export function AuthForm({ nextPath }: AuthFormProps) {
+export function AuthForm({ nextPath, resetToken, initialError }: AuthFormProps) {
   const router = useRouter();
   const safeNext = resolveSafeNextPath(nextPath);
+  const trimmedResetToken = resetToken?.trim() || "";
 
-  const [mode, setMode] = useState<AuthMode>("login");
+  const [mode, setMode] = useState<AuthMode>(trimmedResetToken ? "reset" : "login");
   const [signupChannel, setSignupChannel] = useState<SignupChannel>("phone");
 
   const [identifier, setIdentifier] = useState("");
@@ -38,10 +38,11 @@ export function AuthForm({ nextPath }: AuthFormProps) {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
   const [cgvAccepted, setCgvAccepted] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(initialError ?? null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   function switchMode(nextMode: AuthMode) {
@@ -155,6 +156,45 @@ export function AuthForm({ nextPath }: AuthFormProps) {
 
     setSuccessMessage(
       "Si un compte correspond à cet e-mail, tu vas recevoir les instructions de réinitialisation.",
+    );
+  }
+
+  async function handleResetPasswordSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorMessage(null);
+    setSuccessMessage(null);
+
+    if (!trimmedResetToken) {
+      setErrorMessage("Le jeton de réinitialisation est manquant. Demande un nouveau lien.");
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      setErrorMessage("Choisis un nouveau mot de passe d'au moins 8 caractères.");
+      return;
+    }
+
+    setSubmitting(true);
+    const result = await resetPassword({
+      newPassword,
+      token: trimmedResetToken,
+    });
+    setSubmitting(false);
+
+    if (!result.ok) {
+      setErrorMessage(
+        result.error ??
+          "Ce lien de réinitialisation est invalide ou expiré. Demande un nouveau lien.",
+      );
+      return;
+    }
+
+    setNewPassword("");
+    setPassword("");
+    setMode("login");
+    setSuccessMessage("Ton mot de passe a été mis à jour. Tu peux maintenant te connecter.");
+    router.replace(
+      safeNext === "/" ? "/connexion" : `/connexion?next=${encodeURIComponent(safeNext)}`,
     );
   }
 
@@ -416,6 +456,39 @@ export function AuthForm({ nextPath }: AuthFormProps) {
 
           <Button type="submit" disabled={submitting} className="w-full">
             {submitting ? "Envoi en cours..." : "Recevoir le lien de réinitialisation"}
+          </Button>
+
+          <button
+            type="button"
+            onClick={() => switchMode("login")}
+            className="inline-flex min-h-[44px] w-full items-center justify-center text-sm font-semibold text-[#A00F48] underline underline-offset-4"
+          >
+            Retour à la connexion
+          </button>
+        </form>
+      ) : null}
+
+      {mode === "reset" ? (
+        <form onSubmit={handleResetPasswordSubmit} className="mt-5 space-y-4" noValidate>
+          <p className="text-sm text-[#52525B]">
+            Choisis un nouveau mot de passe pour ton compte Lambano Connect.
+          </p>
+
+          <Input
+            id="reset-new-password"
+            name="newPassword"
+            label="Nouveau mot de passe"
+            type="password"
+            autoComplete="new-password"
+            required
+            value={newPassword}
+            onChange={(event) => setNewPassword(event.target.value)}
+            placeholder="8 caractères minimum"
+            helperText="Utilise au moins 8 caractères pour sécuriser ton compte."
+          />
+
+          <Button type="submit" disabled={submitting} className="w-full">
+            {submitting ? "Enregistrement..." : "Mettre à jour mon mot de passe"}
           </Button>
 
           <button

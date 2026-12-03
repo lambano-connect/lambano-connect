@@ -2,6 +2,7 @@ import { BRAND_PROMISE, COLORS } from "@lambano/shared";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { AuthForm } from "@/app/(client)/connexion/auth-form";
 import { LambanoLogo } from "@/components/brand/lambano-logo";
 import { AdminShell } from "@/components/layout/admin-shell";
 import { ClientShell } from "@/components/layout/client-shell";
@@ -58,14 +59,17 @@ describe("@lambano/web — Design tokens & contraste WCAG AA", () => {
 });
 
 describe("@lambano/web — Kit de composants et mises en page", () => {
-  it("rend le logo LAMBANO CONNECT avec capitales serif et sous-titre espacé", () => {
+  it("rend le logo LAMBANO CONNECT avec capitales serif, sous-titre espacé et nom accessible cohérent", () => {
     const html = renderToStaticMarkup(React.createElement(LambanoLogo));
     expect(html).toContain("LAMBANO");
     expect(html).toContain("CONNECT");
     expect(html).toContain("font-serif");
+    expect(html).toContain("sr-only");
+    expect(html).toContain("— Accueil");
+    expect(html).not.toContain('aria-label="Lambano Connect — Accueil"');
   });
 
-  it("rend Button avec #A00F48 par défaut et zone tactile >= 44px", () => {
+  it("rend Button avec #A00F48 par défaut, accentLarge >= 18.67px bold et zone tactile >= 44px", () => {
     const defaultHtml = renderToStaticMarkup(React.createElement(Button, null, "Te connecter"));
     expect(defaultHtml).toContain("bg-[#A00F48]");
     expect(defaultHtml).toContain("min-h-[44px]");
@@ -76,6 +80,23 @@ describe("@lambano/web — Kit de composants et mises en page", () => {
     );
     expect(accentHtml).toContain("bg-[#F2186E]");
     expect(accentHtml).toContain("text-[#09090B]");
+
+    const accentLargeHtml = renderToStaticMarkup(
+      React.createElement(Button, { variant: "accentLarge" }, "Valider"),
+    );
+    expect(accentLargeHtml).toContain("bg-[#F2186E]");
+    expect(accentLargeHtml).toContain("text-white");
+    expect(accentLargeHtml).toContain("font-bold");
+    expect(accentLargeHtml).toContain("text-xl");
+    expect(accentLargeHtml).not.toContain("text-lg");
+  });
+
+  it("affiche le formulaire de nouveau mot de passe quand un jeton ?token= est fourni", () => {
+    const html = renderToStaticMarkup(
+      React.createElement(AuthForm, { resetToken: "reset_tok_123" }),
+    );
+    expect(html).toContain("Nouveau mot de passe");
+    expect(html).toContain("Mettre à jour mon mot de passe");
   });
 
   it("rend Input avec label lié, aria-invalid et message d'erreur", () => {

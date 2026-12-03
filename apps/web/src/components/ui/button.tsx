@@ -10,7 +10,7 @@ const buttonVariants = cva(
       variant: {
         default: "bg-[#A00F48] text-white hover:bg-[#09090B]",
         accent: "bg-[#F2186E] text-[#09090B] hover:bg-[#A00F48] hover:text-white",
-        accentLarge: "bg-[#F2186E] text-white text-lg font-bold hover:bg-[#A00F48]",
+        accentLarge: "bg-[#F2186E] text-white text-xl font-bold hover:bg-[#A00F48]",
         secondary: "bg-[#09090B] text-white hover:bg-zinc-800",
         outline: "border border-zinc-300 bg-white text-[#09090B] hover:bg-zinc-100",
         ghost: "bg-transparent text-[#09090B] hover:bg-zinc-100",
