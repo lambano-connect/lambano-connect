@@ -21,6 +21,47 @@ interface BetterAuthErrorPayload {
   code?: string;
 }
 
+export const WEB_AUTH_ERROR_MESSAGES: Record<string, string> = {
+  INVALID_EMAIL_OR_PASSWORD: "Ton e-mail ou ton mot de passe est incorrect.",
+  INVALID_PHONE_OR_PASSWORD: "Ton numéro de téléphone ou ton mot de passe est incorrect.",
+  INVALID_IDENTIFIER:
+    "Indique un numéro de téléphone gabonais valide ou une adresse e-mail correcte.",
+  INVALID_PHONE_NUMBER:
+    "Ce numéro de téléphone n'est pas valide. Utilise un numéro local gabonais ou +241...",
+  CGV_REQUIRED: "Tu dois accepter les Conditions Générales de Vente pour continuer.",
+  PHONE_ALREADY_EXISTS: "Un compte existe déjà avec ce numéro de téléphone.",
+  USER_ALREADY_EXISTS: "Un compte existe déjà avec cette adresse e-mail.",
+  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Un compte existe déjà avec cette adresse e-mail.",
+  EMAIL_ALREADY_EXISTS: "Un compte existe déjà avec cette adresse e-mail.",
+  INVALID_EMAIL: "Indique une adresse e-mail valide.",
+  PASSWORD_TOO_SHORT: "Choisis un mot de passe d'au moins 8 caractères.",
+  PASSWORD_TOO_LONG: "Ton mot de passe est trop long. Choisis un mot de passe plus court.",
+  FAILED_TO_CREATE_USER: "Impossible de créer ton compte pour le moment. Réessaie dans un instant.",
+  FAILED_TO_CREATE_SESSION:
+    "Impossible d'ouvrir ta session pour le moment. Réessaie de te connecter.",
+  TOO_MANY_REQUESTS:
+    "Trop de tentatives de connexion. Patiente quelques instants avant de réessayer.",
+  INVALID_TOKEN: "Ce lien de réinitialisation est invalide. Demande un nouveau lien.",
+  TOKEN_EXPIRED: "Ce lien de réinitialisation a expiré. Demande un nouveau lien.",
+  SESSION_EXPIRED: "Ta session a expiré. Reconnecte-toi pour continuer.",
+};
+
+export function mapWebAuthErrorMessage(
+  code?: string | null,
+  fallbackMessage?: string | null,
+  defaultMessage = "Une erreur est survenue lors de l'authentification. Réessaie dans un instant.",
+): string {
+  const normalizedCode = code?.trim().toUpperCase();
+  if (normalizedCode && WEB_AUTH_ERROR_MESSAGES[normalizedCode]) {
+    return WEB_AUTH_ERROR_MESSAGES[normalizedCode];
+  }
+  const trimmed = fallbackMessage?.trim();
+  if (trimmed) {
+    return trimmed;
+  }
+  return defaultMessage;
+}
+
 async function callAuthEndpoint<T>(
   path: string,
   body?: Record<string, unknown>,
@@ -47,10 +88,7 @@ async function callAuthEndpoint<T>(
         ok: false,
         status: response.status,
         data: null,
-        error:
-          payload?.message ??
-          payload?.error ??
-          "Une erreur est survenue lors de l'authentification. Réessaie dans un instant.",
+        error: mapWebAuthErrorMessage(payload?.code, payload?.message ?? payload?.error),
         code: payload?.code,
       };
     }

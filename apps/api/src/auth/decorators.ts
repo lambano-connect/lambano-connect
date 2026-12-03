@@ -1,6 +1,7 @@
 import type { IncomingMessage } from "node:http";
 import type { UserRole } from "@lambano/shared";
 import { createParamDecorator, type ExecutionContext, SetMetadata } from "@nestjs/common";
+import { type McpContextType, McpExecutionContext } from "@nestjs/mcp";
 
 export const IS_PUBLIC_KEY = "lambano:isPublic";
 export const ROLES_KEY = "lambano:roles";
@@ -32,16 +33,23 @@ export interface AuthenticatedRequest extends IncomingMessage {
   authUser?: AuthenticatedUser;
 }
 
+export function extractRequestFromContext(ctx: ExecutionContext): AuthenticatedRequest | undefined {
+  if (ctx.getType<McpContextType>() === "mcp") {
+    return McpExecutionContext.create(ctx).getRequest<AuthenticatedRequest>();
+  }
+  return ctx.switchToHttp().getRequest<AuthenticatedRequest>();
+}
+
 export const CurrentSession = createParamDecorator(
   (_data: unknown, ctx: ExecutionContext): AuthenticatedSession | undefined => {
-    const req = ctx.switchToHttp().getRequest<AuthenticatedRequest>();
-    return req.authSession;
+    const req = extractRequestFromContext(ctx);
+    return req?.authSession;
   },
 );
 
 export const CurrentUser = createParamDecorator(
   (_data: unknown, ctx: ExecutionContext): AuthenticatedUser | undefined => {
-    const req = ctx.switchToHttp().getRequest<AuthenticatedRequest>();
-    return req.authUser;
+    const req = extractRequestFromContext(ctx);
+    return req?.authUser;
   },
 );

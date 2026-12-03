@@ -1,5 +1,6 @@
 import { type ArgumentsHost, Catch, HttpException, Inject, Optional } from "@nestjs/common";
 import { BaseExceptionFilter } from "@nestjs/core";
+import { type McpContextType, McpExecutionContext } from "@nestjs/mcp";
 import type { AuthenticatedRequest } from "../auth/decorators.js";
 import { API_ERROR_REPORTER_TOKEN, type ApiErrorReporter } from "./sentry.js";
 
@@ -14,13 +15,15 @@ export class SentryExceptionFilter extends BaseExceptionFilter {
   }
 
   override catch(exception: unknown, host: ArgumentsHost): void {
-    if (host.getType() === "http") {
+    const hostType = host.getType<string>();
+    const statusCode =
+      exception instanceof HttpException
+        ? exception.getStatus()
+        : getHttpStatusFromUnknown(exception);
+
+    if (hostType === "http") {
       const httpContext = host.switchToHttp();
       const req = httpContext.getRequest<AuthenticatedRequest | undefined>();
-      const statusCode =
-        exception instanceof HttpException
-          ? exception.getStatus()
-          : getHttpStatusFromUnknown(exception);
 
       if (statusCode >= 500) {
         this.reporter?.captureException(exception, {
@@ -30,11 +33,25 @@ export class SentryExceptionFilter extends BaseExceptionFilter {
           statusCode,
         });
       }
-    } else {
-      this.reporter?.captureException(exception);
+
+      super.catch(exception, host);
+      return;
     }
 
-    super.catch(exception, host);
+    if (statusCode >= 500) {
+      const mcpReq =
+        host.getType<McpContextType>() === "mcp"
+          ? McpExecutionContext.create(host).getRequest<AuthenticatedRequest>()
+          : undefined;
+      this.reporter?.captureException(exception, {
+        userId: mcpReq?.authUser?.id ?? null,
+        method: mcpReq?.method,
+        route: mcpReq?.url,
+        statusCode,
+      });
+    }
+
+    throw exception;
   }
 }
 

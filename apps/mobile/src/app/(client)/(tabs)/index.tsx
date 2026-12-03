@@ -76,6 +76,16 @@ export default function ClientHomeScreen() {
           </Button>
 
           <Button
+            variant="outline"
+            onPress={() => router.push("/(client)/boutique/recherche")}
+            accessibilityLabel="Coller un lien produit ou rechercher (C3)"
+          >
+            <Text className="text-sm font-semibold text-[#09090B]">
+              Coller un lien ou rechercher (C3)
+            </Text>
+          </Button>
+
+          <Button
             variant="secondary"
             onPress={() => router.push("/(client)/(tabs)/commandes")}
             accessibilityLabel="Suivre un colis ou une commande"

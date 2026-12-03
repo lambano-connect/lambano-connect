@@ -1,3 +1,4 @@
+import { mapWebAuthErrorMessage } from "@/lib/auth-client";
 import { AuthForm } from "./auth-form";
 
 interface ConnexionPageProps {
@@ -6,6 +7,13 @@ interface ConnexionPageProps {
 
 export default async function ConnexionPage({ searchParams }: ConnexionPageProps) {
   const resolved = await searchParams;
+  const initialError = resolved.error
+    ? mapWebAuthErrorMessage(
+        resolved.error,
+        null,
+        "Ce lien de réinitialisation est invalide ou expiré. Demande un nouveau lien.",
+      )
+    : undefined;
 
   return (
     <div className="mx-auto max-w-md space-y-5">
@@ -24,11 +32,8 @@ export default async function ConnexionPage({ searchParams }: ConnexionPageProps
       <AuthForm
         nextPath={resolved.next}
         resetToken={resolved.token}
-        initialError={
-          resolved.error === "INVALID_TOKEN"
-            ? "Ce lien de réinitialisation est invalide ou expiré. Demande un nouveau lien."
-            : undefined
-        }
+        initialError={initialError}
+        initialErrorCode={resolved.error}
       />
     </div>
   );
