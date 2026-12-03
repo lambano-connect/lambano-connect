@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,7 @@ export default function OperatorHomeScreen() {
   const [filter, setFilter] = useState<OperatorFilter>("ALL");
   const [selectedActionNotice, setSelectedActionNotice] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
+  const signingOutRef = useRef(false);
 
   const parcelsQuery = useQuery({
     queryKey: ["operator", "parcels", user?.role ?? "operator"],
@@ -70,14 +71,16 @@ export default function OperatorHomeScreen() {
   const allowedActions = parcelsQuery.data?.allowedActions ?? [];
 
   async function handleSignOut() {
-    if (signingOut) {
+    if (signingOutRef.current || signingOut) {
       return;
     }
+    signingOutRef.current = true;
     setSigningOut(true);
     try {
       await signOut({ redirectTo: "/connexion" });
       router.replace("/connexion");
     } finally {
+      signingOutRef.current = false;
       setSigningOut(false);
     }
   }

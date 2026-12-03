@@ -1,7 +1,7 @@
 import type { CatalogProduct } from "@lambano/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/ui/button";
@@ -37,11 +37,16 @@ export default function BoutiqueCategoryScreen() {
   const [paginationCursor, setPaginationCursor] = useState<string | null | undefined>(undefined);
   const [extraItems, setExtraItems] = useState<CatalogProduct[]>([]);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
+  const requestGenRef = useRef(0);
 
   useEffect(() => {
+    requestGenRef.current += 1;
     setSelectedMarketplace(initialMarketplace);
     setPaginationCursor(undefined);
     setExtraItems([]);
+    setLoadingMore(false);
+    setLoadMoreError(null);
   }, [categorySlug, initialMarketplace]);
 
   const categoryQuery = useQuery({
@@ -62,14 +67,20 @@ export default function BoutiqueCategoryScreen() {
     if (!nextCursor || loadingMore) {
       return;
     }
+    const generation = requestGenRef.current;
     setLoadingMore(true);
+    setLoadMoreError(null);
     try {
       const next = await fetchCategoryAcrossMarketplaces(
         categorySlug,
         selectedMarketplace,
         nextCursor,
       );
+      if (requestGenRef.current !== generation) {
+        return;
+      }
       if (next.error) {
+        setLoadMoreError(next.error);
         return;
       }
       if (next.items.length > 0) {
@@ -78,8 +89,19 @@ export default function BoutiqueCategoryScreen() {
       } else {
         setPaginationCursor(null);
       }
+    } catch (error) {
+      if (requestGenRef.current !== generation) {
+        return;
+      }
+      setLoadMoreError(
+        error instanceof Error
+          ? error.message
+          : "Impossible de charger plus d'articles pour le moment.",
+      );
     } finally {
-      setLoadingMore(false);
+      if (requestGenRef.current === generation) {
+        setLoadingMore(false);
+      }
     }
   }
 
@@ -116,9 +138,15 @@ export default function BoutiqueCategoryScreen() {
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
                   onPress={() => {
+                    if (entry.id === selectedMarketplace) {
+                      return;
+                    }
+                    requestGenRef.current += 1;
                     setSelectedMarketplace(entry.id);
                     setPaginationCursor(undefined);
                     setExtraItems([]);
+                    setLoadingMore(false);
+                    setLoadMoreError(null);
                   }}
                   className={cn(
                     "min-h-[44px] items-center justify-center rounded-full border px-4",
@@ -179,6 +207,15 @@ export default function BoutiqueCategoryScreen() {
                 }
               />
             ))}
+
+            {loadMoreError ? (
+              <View
+                accessibilityRole="alert"
+                className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-3"
+              >
+                <Text className="text-xs font-medium text-[#991B1B]">{loadMoreError}</Text>
+              </View>
+            ) : null}
 
             {hasMore ? (
               <Button

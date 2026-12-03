@@ -7,6 +7,7 @@ import BoutiqueCategoryScreen from "./app/(client)/boutique/[category]";
 import OperatorHomeScreen from "./app/(operator)/index";
 import { AUTH_SESSION_QUERY_KEY, AuthSessionProvider } from "./lib/auth-context";
 import { createMobileQueryClient } from "./lib/query-client";
+import { clearStoredAuthToken, setStoredAuthToken } from "./lib/secure-storage";
 import { __setMockRouterState } from "./test/mocks/expo-router";
 
 interface MiniNode {
@@ -161,6 +162,20 @@ function findButtonsByText(root: MiniNode, text: string): MiniNode[] {
   const matches: MiniNode[] = [];
   function walk(node: MiniNode) {
     if (node.tagName === "BUTTON" && getNodeText(node).includes(text)) {
+      matches.push(node);
+    }
+    for (const child of node.childNodes) {
+      walk(child);
+    }
+  }
+  walk(root);
+  return matches;
+}
+
+function findAlerts(root: MiniNode): MiniNode[] {
+  const matches: MiniNode[] = [];
+  function walk(node: MiniNode) {
+    if (node.getAttribute("role") === "alert") {
       matches.push(node);
     }
     for (const child of node.childNodes) {
@@ -435,5 +450,370 @@ describe("Parcours interactifs durcis (E2 pagination & O1 sign-out)", () => {
     });
 
     expect(replaceSpy).not.toHaveBeenCalled();
+  });
+
+  it("affiche une alerte inline sur erreur loadMore tout en permettant de réessayer dans BoutiqueCategoryScreen", async () => {
+    const container = installMiniDom();
+    const root = createRoot(container as unknown as Element);
+    cleanups.push(() => {
+      React.act(() => {
+        root.unmount();
+      });
+    });
+
+    __setMockRouterState({
+      segments: ["(client)", "boutique", "[category]"],
+      params: { category: "women-dresses", marketplace: "SHEIN" },
+      push: vi.fn(),
+      replace: vi.fn(),
+    });
+
+    const page1Product = {
+      id: "cat_shein_1",
+      marketplace: "SHEIN" as const,
+      externalId: "1",
+      sourceUrl: "https://www.shein.com/p1.html",
+      title: "Robe Page 1",
+      categorySlug: "women-dresses",
+      images: ["https://cdn.lambano.test/1.webp"],
+      merchantPriceEurCents: 1500,
+      merchantCurrency: "EUR" as const,
+      category: "STANDARD" as const,
+      sizes: ["S"],
+      colors: ["Noir"],
+      available: true,
+      lastSyncedAt: "2026-12-01T12:00:00.000Z",
+    };
+
+    const page2Product = {
+      ...page1Product,
+      id: "cat_shein_2",
+      externalId: "2",
+      sourceUrl: "https://www.shein.com/p2.html",
+      title: "Robe Page 2 Retry",
+    };
+
+    let page2Attempts = 0;
+    const fetchSpy = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("cursor=page2")) {
+        page2Attempts += 1;
+        if (page2Attempts === 1) {
+          return new Response("Server Error", { status: 500 });
+        }
+        return new Response(
+          JSON.stringify({
+            marketplace: "SHEIN",
+            category: "women-dresses",
+            items: [page2Product],
+            nextCursor: null,
+            hasMore: false,
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          marketplace: "SHEIN",
+          category: "women-dresses",
+          items: [page1Product],
+          nextCursor: "page2",
+          hasMore: true,
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const queryClient = createMobileQueryClient();
+    await React.act(async () => {
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <BoutiqueCategoryScreen />
+        </QueryClientProvider>,
+      );
+      await flushMicrotasks();
+    });
+    await React.act(async () => {
+      await flushMicrotasks();
+    });
+
+    const loadMoreBtn = findButtonsByText(container, "Charger plus d'articles")[0];
+    expect(loadMoreBtn).toBeDefined();
+    if (!loadMoreBtn) throw new Error("Load more button not found");
+
+    await React.act(async () => {
+      clickButton(loadMoreBtn);
+      await flushMicrotasks();
+    });
+
+    const alerts = findAlerts(container);
+    expect(alerts).toHaveLength(1);
+    const alertNode = alerts[0];
+    if (!alertNode) throw new Error("Alert node not found");
+    expect(getNodeText(alertNode)).toContain("code 500");
+    const retryBtn = findButtonsByText(container, "Charger plus d'articles")[0];
+    expect(retryBtn).toBeDefined();
+    if (!retryBtn) throw new Error("Retry load more button not found");
+
+    await React.act(async () => {
+      clickButton(retryBtn);
+      await flushMicrotasks();
+    });
+
+    expect(findAlerts(container)).toHaveLength(0);
+    expect(getNodeText(container)).toContain("Robe Page 2 Retry");
+    expect(findButtonsByText(container, "Charger plus d'articles")).toHaveLength(0);
+  });
+
+  it("ignore une réponse loadMore obsolète après changement de puce marketplace dans BoutiqueCategoryScreen", async () => {
+    const container = installMiniDom();
+    const root = createRoot(container as unknown as Element);
+    cleanups.push(() => {
+      React.act(() => {
+        root.unmount();
+      });
+    });
+
+    __setMockRouterState({
+      segments: ["(client)", "boutique", "[category]"],
+      params: { category: "women-dresses", marketplace: "SHEIN" },
+      push: vi.fn(),
+      replace: vi.fn(),
+    });
+
+    const baseProduct = {
+      id: "cat_shein_1",
+      marketplace: "SHEIN" as const,
+      externalId: "1",
+      sourceUrl: "https://www.shein.com/p1.html",
+      title: "Robe Shein 1",
+      categorySlug: "women-dresses",
+      images: ["https://cdn.lambano.test/1.webp"],
+      merchantPriceEurCents: 1500,
+      merchantCurrency: "EUR" as const,
+      category: "STANDARD" as const,
+      sizes: ["S"],
+      colors: ["Noir"],
+      available: true,
+      lastSyncedAt: "2026-12-01T12:00:00.000Z",
+    };
+
+    let resolveStaleSheinLoadMore: ((res: Response) => void) | null = null;
+
+    const fetchSpy = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/SHEIN/") && url.includes("cursor=shein_p2")) {
+        return new Promise<Response>((resolve) => {
+          resolveStaleSheinLoadMore = resolve;
+        });
+      }
+      if (url.includes("/ZARA/")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              marketplace: "ZARA",
+              category: "women-dresses",
+              items: [
+                {
+                  ...baseProduct,
+                  id: "cat_zara_1",
+                  marketplace: "ZARA",
+                  title: "Veste Zara 1",
+                },
+              ],
+              nextCursor: "zara_p2",
+              hasMore: true,
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          ),
+        );
+      }
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            marketplace: "SHEIN",
+            category: "women-dresses",
+            items: [baseProduct],
+            nextCursor: "shein_p2",
+            hasMore: true,
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+      );
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const queryClient = createMobileQueryClient();
+    await React.act(async () => {
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <BoutiqueCategoryScreen />
+        </QueryClientProvider>,
+      );
+      await flushMicrotasks();
+    });
+    await React.act(async () => {
+      await flushMicrotasks();
+    });
+
+    const sheinLoadMoreBtn = findButtonsByText(container, "Charger plus d'articles")[0];
+    expect(sheinLoadMoreBtn).toBeDefined();
+    if (!sheinLoadMoreBtn) throw new Error("SHEIN load more button not found");
+
+    await React.act(async () => {
+      clickButton(sheinLoadMoreBtn);
+      await Promise.resolve();
+    });
+
+    const zaraChip = findButtonsByText(container, "Zara")[0];
+    expect(zaraChip).toBeDefined();
+    if (!zaraChip) throw new Error("Zara chip not found");
+
+    await React.act(async () => {
+      clickButton(zaraChip);
+      await flushMicrotasks();
+    });
+    await React.act(async () => {
+      await flushMicrotasks();
+    });
+
+    expect(getNodeText(container)).toContain("Veste Zara 1");
+    expect(findButtonsByText(container, "Charger plus d'articles")).toHaveLength(1);
+
+    await React.act(async () => {
+      resolveStaleSheinLoadMore?.(
+        new Response(
+          JSON.stringify({
+            marketplace: "SHEIN",
+            category: "women-dresses",
+            items: [
+              { ...baseProduct, id: "cat_shein_2", externalId: "2", title: "Robe Shein Stale" },
+            ],
+            nextCursor: null,
+            hasMore: false,
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+      );
+      await flushMicrotasks();
+    });
+
+    const textAfterStale = getNodeText(container);
+    expect(textAfterStale).toContain("Veste Zara 1");
+    expect(textAfterStale).not.toContain("Robe Shein Stale");
+    expect(findButtonsByText(container, "Charger plus d'articles")).toHaveLength(1);
+  });
+
+  it("empêche un double appel signOut lors de deux clics dans le même tick sur OperatorHomeScreen", async () => {
+    const container = installMiniDom();
+    const root = createRoot(container as unknown as Element);
+    cleanups.push(() => {
+      React.act(() => {
+        root.unmount();
+      });
+      void clearStoredAuthToken();
+    });
+
+    await setStoredAuthToken("op_token");
+
+    const replaceSpy = vi.fn();
+    __setMockRouterState({
+      segments: ["(operator)"],
+      params: {},
+      push: vi.fn(),
+      replace: replaceSpy,
+    });
+
+    let signOutCallCount = 0;
+    let resolveSignOut: ((res: Response) => void) | null = null;
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/auth/sign-out")) {
+        signOutCallCount += 1;
+        return new Promise<Response>((resolve) => {
+          resolveSignOut = resolve;
+        });
+      }
+      if (url.includes("/api/auth/get-session")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              session: { id: "sess_op_1" },
+              user: {
+                id: "usr_op_1",
+                name: "Opérateur France",
+                email: "op.fr@lambano.test",
+                phone: null,
+                role: "operator_fr",
+              },
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          ),
+        );
+      }
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            ok: true,
+            scope: "operator_fr",
+            allowedActions: ["weigh_parcel"],
+            parcels: [],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const queryClient = createMobileQueryClient();
+    queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, {
+      token: "op_token",
+      user: {
+        id: "usr_op_1",
+        name: "Opérateur France",
+        email: "op.fr@lambano.test",
+        phone: null,
+        role: "operator_fr",
+      },
+    });
+    queryClient.setQueryData(["operator", "parcels", "operator_fr"], {
+      ok: true,
+      scope: "operator_fr",
+      allowedActions: ["weigh_parcel"],
+      parcels: [],
+    });
+
+    await React.act(async () => {
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <AuthSessionProvider>
+            <OperatorHomeScreen />
+          </AuthSessionProvider>
+        </QueryClientProvider>,
+      );
+      await flushMicrotasks();
+    });
+
+    const signOutBtn = findButtonsByText(container, "Se déconnecter")[0];
+    expect(signOutBtn).toBeDefined();
+    if (!signOutBtn) throw new Error("Sign out button not found");
+
+    await React.act(async () => {
+      clickButton(signOutBtn);
+      clickButton(signOutBtn);
+      await flushMicrotasks();
+    });
+
+    expect(signOutCallCount).toBe(1);
+
+    await React.act(async () => {
+      resolveSignOut?.(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+      await flushMicrotasks();
+    });
+
+    expect(signOutCallCount).toBe(1);
+    expect(replaceSpy).toHaveBeenCalledTimes(1);
+    expect(replaceSpy).toHaveBeenCalledWith("/connexion");
   });
 });

@@ -61,6 +61,7 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
     "Ce numéro de téléphone n'est pas valide. Utilise un numéro local gabonais ou +241...",
   CGV_REQUIRED: "Tu dois accepter les Conditions Générales de Vente pour continuer.",
   PHONE_ALREADY_EXISTS: "Un compte existe déjà avec ce numéro de téléphone.",
+  USER_ALREADY_EXISTS: "Un compte existe déjà avec cette adresse e-mail.",
   USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Un compte existe déjà avec cette adresse e-mail.",
   EMAIL_ALREADY_EXISTS: "Un compte existe déjà avec cette adresse e-mail.",
   INVALID_EMAIL: "Indique une adresse e-mail valide.",

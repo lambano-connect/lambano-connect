@@ -11,7 +11,7 @@ import NotificationsScreen from "./app/(client)/(tabs)/notifications";
 import ProfilScreen from "./app/(client)/(tabs)/profil";
 import OperatorHomeScreen from "./app/(operator)/index";
 import ConnexionScreen from "./app/connexion";
-import { Button, buttonVariants } from "./components/ui/button";
+import { Button, buttonTextVariants, buttonVariants } from "./components/ui/button";
 import { Input } from "./components/ui/input";
 import {
   EmptyState,
@@ -176,6 +176,11 @@ describe("Composants UI et écrans Expo Lambano", () => {
     const accentClasses = buttonVariants({ variant: "accent" });
     expect(accentClasses).toContain("text-[#09090B]");
     expect(accentClasses).not.toContain("text-white");
+
+    const accentTextClasses = buttonTextVariants({ variant: "accent" });
+    expect(accentTextClasses).toContain("text-[#09090B]");
+    expect(accentTextClasses).not.toContain("text-white");
+
     expect(appConfig.expo.ios.infoPlist.LSApplicationQueriesSchemes).toContain("whatsapp");
   });
 });

@@ -19,12 +19,40 @@ export const OrderSummarySchema = z.object({
   createdAt: z.string().nullable().optional(),
 });
 
-export const OrderStatusHistoryEntrySchema = z.object({
-  id: z.string().min(1).optional(),
-  status: MobileOrderStatusSchema,
-  note: z.string().nullable().optional(),
-  createdAt: z.string().nullable().optional(),
-});
+export const OrderStatusHistoryEntrySchema = z
+  .object({
+    id: z.string().min(1).optional(),
+    orderId: z.string().min(1).optional(),
+    status: MobileOrderStatusSchema.optional(),
+    fromStatus: MobileOrderStatusSchema.nullable().optional(),
+    toStatus: MobileOrderStatusSchema.optional(),
+    changedByUserId: z.string().min(1).nullable().optional(),
+    note: z.string().nullable().optional(),
+    createdAt: z.string().nullable().optional(),
+  })
+  .superRefine((entry, ctx) => {
+    if (!entry.toStatus && !entry.status) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Le statut de l'historique (toStatus ou status) est requis.",
+        path: ["toStatus"],
+      });
+    }
+  })
+  .transform((entry) => {
+    const status = entry.toStatus ?? entry.status;
+    if (!status) {
+      throw new Error("Missing status in OrderStatusHistoryEntry");
+    }
+    return {
+      id: entry.id,
+      status,
+      fromStatus: entry.fromStatus ?? null,
+      toStatus: entry.toStatus ?? status,
+      note: entry.note ?? null,
+      createdAt: entry.createdAt ?? null,
+    };
+  });
 
 const OrderDetailPaymentSchema = z.object({
   id: z.string().min(1),
@@ -85,6 +113,8 @@ export interface OrderSummary {
 export interface OrderStatusHistoryEntry {
   id?: string;
   status: AnyOrderStatus;
+  fromStatus?: AnyOrderStatus | null;
+  toStatus?: AnyOrderStatus;
   note?: string | null;
   createdAt?: string | null;
 }
