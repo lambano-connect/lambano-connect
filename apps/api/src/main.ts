@@ -1,3 +1,4 @@
+import "./observability/instrument.js";
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
 import { type NestNodeApplication, NodeAdapter } from "@nestjs/platform-node";

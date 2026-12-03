@@ -1,0 +1,51 @@
+import { type ArgumentsHost, Catch, HttpException, Inject, Optional } from "@nestjs/common";
+import { BaseExceptionFilter } from "@nestjs/core";
+import type { AuthenticatedRequest } from "../auth/decorators.js";
+import { API_ERROR_REPORTER_TOKEN, type ApiErrorReporter } from "./sentry.js";
+
+@Catch()
+export class SentryExceptionFilter extends BaseExceptionFilter {
+  constructor(
+    @Optional()
+    @Inject(API_ERROR_REPORTER_TOKEN)
+    private readonly reporter?: ApiErrorReporter,
+  ) {
+    super();
+  }
+
+  override catch(exception: unknown, host: ArgumentsHost): void {
+    if (host.getType() === "http") {
+      const httpContext = host.switchToHttp();
+      const req = httpContext.getRequest<AuthenticatedRequest | undefined>();
+      const statusCode =
+        exception instanceof HttpException
+          ? exception.getStatus()
+          : getHttpStatusFromUnknown(exception);
+
+      if (statusCode >= 500) {
+        this.reporter?.captureException(exception, {
+          userId: req?.authUser?.id ?? null,
+          method: req?.method,
+          route: req?.url,
+          statusCode,
+        });
+      }
+    } else {
+      this.reporter?.captureException(exception);
+    }
+
+    super.catch(exception, host);
+  }
+}
+
+function getHttpStatusFromUnknown(exception: unknown): number {
+  if (
+    exception &&
+    typeof exception === "object" &&
+    "statusCode" in exception &&
+    typeof (exception as { statusCode?: unknown }).statusCode === "number"
+  ) {
+    return (exception as { statusCode: number }).statusCode;
+  }
+  return 500;
+}

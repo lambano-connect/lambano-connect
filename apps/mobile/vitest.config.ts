@@ -14,6 +14,7 @@ export default defineConfig({
       "expo-secure-store": path.resolve(__dirname, "./src/test/mocks/expo-secure-store.ts"),
       "expo-status-bar": path.resolve(__dirname, "./src/test/mocks/expo-status-bar.tsx"),
       "@rn-primitives/slot": path.resolve(__dirname, "./src/test/mocks/rn-primitives-slot.tsx"),
+      "@sentry/react-native": path.resolve(__dirname, "./src/test/mocks/sentry-react-native.ts"),
     },
   },
   test: {
