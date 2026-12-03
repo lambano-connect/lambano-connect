@@ -11,15 +11,21 @@ export const AUTH_SESSION_QUERY_KEY = ["auth", "session"] as const;
 
 export type AuthStatus = "loading" | "authenticated" | "unauthenticated" | "error";
 
+export interface SignOutOptions {
+  redirectTo?: string;
+}
+
 export interface AuthSessionContextValue {
   status: AuthStatus;
   session: AuthSession | null;
   user: AuthUser | null;
   error: string | null;
   isRefetching: boolean;
+  pendingSignOutRedirect: string | null;
+  clearPendingSignOutRedirect: () => void;
   refreshSession: () => Promise<void>;
   setAuthenticatedSession: (session: AuthSession) => void;
-  signOut: () => Promise<void>;
+  signOut: (options?: SignOutOptions) => Promise<void>;
   continueAsGuest: () => void;
 }
 
@@ -27,6 +33,11 @@ const AuthSessionContext = React.createContext<AuthSessionContextValue | null>(n
 
 export function AuthSessionProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
+  const [pendingSignOutRedirect, setPendingSignOutRedirect] = React.useState<string | null>(null);
+
+  const clearPendingSignOutRedirect = React.useCallback(() => {
+    setPendingSignOutRedirect(null);
+  }, []);
 
   const sessionQuery = useQuery({
     queryKey: AUTH_SESSION_QUERY_KEY,
@@ -55,23 +66,28 @@ export function AuthSessionProvider({ children }: { children: React.ReactNode })
     user: sessionQuery.data?.user ?? null,
     error: sessionQuery.error instanceof Error ? sessionQuery.error.message : null,
     isRefetching: sessionQuery.isRefetching,
+    pendingSignOutRedirect,
+    clearPendingSignOutRedirect,
     refreshSession: async () => {
       await sessionQuery.refetch();
     },
     setAuthenticatedSession: (nextSession) => {
+      setPendingSignOutRedirect(null);
       queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, nextSession);
       void queryClient.invalidateQueries({ queryKey: ["orders"] });
       void queryClient.invalidateQueries({ queryKey: ["notifications"] });
       void queryClient.invalidateQueries({ queryKey: ["operator"] });
     },
-    signOut: async () => {
+    signOut: async (options) => {
       await signOutSession();
+      setPendingSignOutRedirect(options?.redirectTo ?? null);
       queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, null);
       queryClient.removeQueries({ queryKey: ["orders"] });
       queryClient.removeQueries({ queryKey: ["notifications"] });
       queryClient.removeQueries({ queryKey: ["operator"] });
     },
     continueAsGuest: () => {
+      setPendingSignOutRedirect(null);
       queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, null);
     },
   };

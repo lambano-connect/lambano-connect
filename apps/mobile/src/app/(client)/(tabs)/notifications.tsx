@@ -70,6 +70,14 @@ export default function NotificationsScreen() {
               void notificationsQuery.refetch();
             }}
           />
+        ) : notificationsQuery.data?.unauthenticated ? (
+          <EmptyState
+            title="Ta session a expiré"
+            message="Ta session a expiré. Reconnecte-toi pour voir tes notifications."
+            actionLabel="Te reconnecter"
+            onAction={() => router.push("/connexion")}
+            secondaryAction={<WhatsAppButton />}
+          />
         ) : items.length === 0 ? (
           <EmptyState
             title="Aucune notification pour le moment"

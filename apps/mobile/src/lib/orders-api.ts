@@ -1,6 +1,77 @@
-import { type AnyOrderStatus, type ReceptionMode } from "@lambano/shared";
+import {
+  type AnyOrderStatus,
+  ORDER_STATUSES,
+  PARALLEL_ORDER_STATUSES,
+  type ReceptionMode,
+} from "@lambano/shared";
+import { z } from "zod";
 import { ApiHttpError, apiFetchRaw, parseJsonSafely } from "./api-client";
 import type { TokenStorageAdapter } from "./secure-storage";
+
+const MobileOrderStatusSchema = z.enum([...ORDER_STATUSES, ...PARALLEL_ORDER_STATUSES]);
+
+export const OrderSummarySchema = z.object({
+  id: z.string().min(1),
+  orderNumber: z.string().min(1),
+  status: MobileOrderStatusSchema,
+  totalFcfa: z.number().nullable().optional(),
+  receptionMode: z.string().nullable().optional(),
+  createdAt: z.string().nullable().optional(),
+});
+
+export const OrderStatusHistoryEntrySchema = z.object({
+  id: z.string().min(1).optional(),
+  status: MobileOrderStatusSchema,
+  note: z.string().nullable().optional(),
+  createdAt: z.string().nullable().optional(),
+});
+
+const OrderDetailPaymentSchema = z.object({
+  id: z.string().min(1),
+  status: z.string().min(1),
+  amountFcfa: z.number().nullable().optional(),
+  method: z.string().nullable().optional(),
+});
+
+export const OrderDetailSchema = z.object({
+  order: OrderSummarySchema.extend({
+    userId: z.string().min(1).optional(),
+    recipientName: z.string().nullable().optional(),
+    recipientPhone: z.string().nullable().optional(),
+  }),
+  statusMeta: z
+    .object({
+      code: MobileOrderStatusSchema,
+      clientLabel: z.string(),
+      internalLabel: z.string(),
+    })
+    .optional(),
+  payments: z.array(OrderDetailPaymentSchema).optional(),
+  statusHistory: z.array(OrderStatusHistoryEntrySchema).optional(),
+});
+
+export const ClientNotificationSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1),
+  message: z.string().min(1),
+  read: z.boolean().optional(),
+  orderId: z.string().nullable().optional(),
+  createdAt: z.string().nullable().optional(),
+});
+
+const ClientOrdersPayloadSchema = z.union([
+  z.array(OrderSummarySchema),
+  z.object({
+    orders: z.array(OrderSummarySchema),
+  }),
+]);
+
+const ClientNotificationsPayloadSchema = z.union([
+  z.array(ClientNotificationSchema),
+  z.object({
+    notifications: z.array(ClientNotificationSchema),
+  }),
+]);
 
 export interface OrderSummary {
   id: string;
@@ -104,13 +175,15 @@ export async function fetchClientOrders(deps: OrdersClientDeps = {}): Promise<Cl
     );
   }
 
-  const payload = await parseJsonSafely<{ orders?: OrderSummary[] } | OrderSummary[]>(response);
-  const orders = Array.isArray(payload)
-    ? payload
-    : Array.isArray(payload?.orders)
-      ? payload.orders
-      : [];
+  const payload = await parseJsonSafely<unknown>(response);
+  const parsed = ClientOrdersPayloadSchema.safeParse(payload);
+  if (!parsed.success) {
+    throw new ApiHttpError("Réponse des commandes invalide. Réessaie dans un instant.", {
+      status: response.status,
+    });
+  }
 
+  const orders = Array.isArray(parsed.data) ? parsed.data : parsed.data.orders;
   return { orders, endpointPending: false };
 }
 
@@ -164,8 +237,9 @@ export async function fetchOrderById(
       };
     }
 
-    const payload = await parseJsonSafely<OrderDetailPayload>(response);
-    if (!payload?.order) {
+    const payload = await parseJsonSafely<unknown>(response);
+    const parsed = OrderDetailSchema.safeParse(payload);
+    if (!parsed.success) {
       return {
         detail: null,
         notFound: false,
@@ -174,7 +248,7 @@ export async function fetchOrderById(
     }
 
     return {
-      detail: payload,
+      detail: parsed.data,
       notFound: false,
       error: null,
     };
@@ -220,14 +294,14 @@ export async function fetchNotifications(
     );
   }
 
-  const payload = await parseJsonSafely<
-    { notifications?: ClientNotificationItem[] } | ClientNotificationItem[]
-  >(response);
-  const notifications = Array.isArray(payload)
-    ? payload
-    : Array.isArray(payload?.notifications)
-      ? payload.notifications
-      : [];
+  const payload = await parseJsonSafely<unknown>(response);
+  const parsed = ClientNotificationsPayloadSchema.safeParse(payload);
+  if (!parsed.success) {
+    throw new ApiHttpError("Réponse des notifications invalide. Réessaie dans un instant.", {
+      status: response.status,
+    });
+  }
 
+  const notifications = Array.isArray(parsed.data) ? parsed.data : parsed.data.notifications;
   return { notifications, endpointPending: false };
 }

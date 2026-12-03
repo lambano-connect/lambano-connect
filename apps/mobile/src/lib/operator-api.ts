@@ -1,6 +1,32 @@
-import { type AnyOrderStatus, type UserRole, UserRoleSchema } from "@lambano/shared";
+import {
+  type AnyOrderStatus,
+  ORDER_STATUSES,
+  PARALLEL_ORDER_STATUSES,
+  USER_ROLES,
+  type UserRole,
+} from "@lambano/shared";
+import { z } from "zod";
 import { ApiHttpError, apiFetchRaw, parseJsonSafely } from "./api-client";
 import type { TokenStorageAdapter } from "./secure-storage";
+
+const MobileOrderStatusSchema = z.enum([...ORDER_STATUSES, ...PARALLEL_ORDER_STATUSES]);
+const MobileUserRoleSchema = z.enum(USER_ROLES);
+
+export const OperatorParcelSchema = z.object({
+  id: z.string().min(1),
+  orderNumber: z.string().min(1),
+  clientName: z.string().nullable().optional(),
+  status: MobileOrderStatusSchema,
+  weightGrams: z.number().nullable().optional(),
+  receptionMode: z.string().nullable().optional(),
+});
+
+export const OperatorParcelsResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  scope: MobileUserRoleSchema.optional(),
+  allowedActions: z.array(z.string()).optional(),
+  parcels: z.array(OperatorParcelSchema),
+});
 
 export interface OperatorParcel {
   id: string;
@@ -72,24 +98,18 @@ export async function fetchOperatorParcels(
     });
   }
 
-  const payload = await parseJsonSafely<{
-    ok?: boolean;
-    scope?: string;
-    allowedActions?: unknown;
-    parcels?: unknown;
-  }>(response);
-
-  const parsedScope = UserRoleSchema.safeParse(payload?.scope);
-  const scope: UserRole = parsedScope.success ? parsedScope.data : "operator_fr";
-  const allowedActions = Array.isArray(payload?.allowedActions)
-    ? payload.allowedActions.filter((entry): entry is string => typeof entry === "string")
-    : [];
-  const parcels = Array.isArray(payload?.parcels) ? (payload.parcels as OperatorParcel[]) : [];
+  const payload = await parseJsonSafely<unknown>(response);
+  const parsed = OperatorParcelsResponseSchema.safeParse(payload);
+  if (!parsed.success) {
+    throw new ApiHttpError("Réponse des colis opérateur invalide. Réessaie dans un instant.", {
+      status: response.status,
+    });
+  }
 
   return {
-    ok: Boolean(payload?.ok ?? true),
-    scope,
-    allowedActions,
-    parcels,
+    ok: parsed.data.ok ?? true,
+    scope: parsed.data.scope ?? "operator_fr",
+    allowedActions: parsed.data.allowedActions ?? [],
+    parcels: parsed.data.parcels,
   };
 }

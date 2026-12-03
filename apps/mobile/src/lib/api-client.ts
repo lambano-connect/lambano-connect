@@ -82,8 +82,13 @@ export interface ApiFetchOptions {
 
 export interface ApiFetchRawResult {
   response: Response;
+  rawText: string;
+  parsedJson: unknown;
+  isValidJson: boolean;
   wasSlow: boolean;
 }
+
+const NULL_BODY_STATUSES = new Set([101, 204, 205, 304]);
 
 export async function apiFetchRaw(
   path: string,
@@ -107,16 +112,17 @@ export async function apiFetchRaw(
   const resolvedToken =
     token !== undefined ? token : includeAuth ? await getStoredAuthToken(storage) : null;
 
-  const requestHeaders: Record<string, string> = {
-    accept: "application/json",
-    ...headers,
-  };
-  if (body !== undefined && !requestHeaders["content-type"]) {
-    requestHeaders["content-type"] = "application/json";
+  const normalizedHeaders = new Headers(headers);
+  if (!normalizedHeaders.has("accept")) {
+    normalizedHeaders.set("accept", "application/json");
+  }
+  if (body !== undefined && !normalizedHeaders.has("content-type")) {
+    normalizedHeaders.set("content-type", "application/json");
   }
   if (resolvedToken) {
-    requestHeaders.authorization = `Bearer ${resolvedToken}`;
+    normalizedHeaders.set("authorization", `Bearer ${resolvedToken}`);
   }
+  const requestHeaders = Object.fromEntries(normalizedHeaders.entries());
 
   const controller = new AbortController();
   let timedOut = false;
@@ -159,7 +165,41 @@ export async function apiFetchRaw(
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     });
-    return { response, wasSlow: markedSlow };
+
+    const rawText =
+      typeof response.text === "function"
+        ? await response.text()
+        : typeof response.json === "function"
+          ? JSON.stringify(await response.json())
+          : "";
+
+    let parsedJson: unknown = null;
+    let isValidJson = false;
+    if (rawText.trim().length > 0) {
+      try {
+        parsedJson = JSON.parse(rawText);
+        isValidJson = true;
+      } catch {
+        isValidJson = false;
+      }
+    }
+
+    const bufferedResponse = new Response(
+      NULL_BODY_STATUSES.has(response.status) ? null : rawText,
+      {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+      },
+    );
+
+    return {
+      response: bufferedResponse,
+      rawText,
+      parsedJson,
+      isValidJson,
+      wasSlow: markedSlow,
+    };
   } catch {
     if (timedOut) {
       throw new ApiHttpError(

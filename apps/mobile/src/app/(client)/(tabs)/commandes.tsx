@@ -172,6 +172,14 @@ export default function CommandesScreen() {
               void ordersQuery.refetch();
             }}
           />
+        ) : ordersQuery.data?.unauthenticated ? (
+          <EmptyState
+            title="Ta session a expiré"
+            message="Ta session a expiré. Reconnecte-toi pour voir tes commandes."
+            actionLabel="Te reconnecter"
+            onAction={() => router.push("/connexion")}
+            secondaryAction={<WhatsAppButton />}
+          />
         ) : filteredOrders.length === 0 ? (
           <EmptyState
             title="Tu n'as pas encore de commande active"
