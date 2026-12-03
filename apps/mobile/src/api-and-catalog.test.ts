@@ -357,4 +357,183 @@ describe("api-client, catalog-api, orders-api et operator-api", () => {
     expect(invalidRes.product).toBeNull();
     expect(invalidRes.error).toBe("Indique une URL produit valide.");
   });
+
+  it("normalise les entrées statusHistory (toStatus -> status) du payload GET /orders/:orderId live et rejette les statuts invalides ou manquants", async () => {
+    const LIVE_API_ORDER_DETAIL_PAYLOAD = {
+      order: {
+        id: "ord_flow",
+        orderNumber: "LAM-2026-0042",
+        userId: "usr_client_flow",
+        serviceType: "SHOP",
+        status: "ORDER_CONFIRMED",
+        parallelStatus: null,
+        recipientName: "Jean Mbadinga",
+        recipientPhone: "+24107000010",
+        createdAt: "2026-12-03T03:00:00.000Z",
+        updatedAt: "2026-12-03T03:05:00.000Z",
+      },
+      statusMeta: {
+        code: "ORDER_CONFIRMED",
+        clientLabel: "Commande confirmée",
+        internalLabel: "Payée, achat effectué",
+      },
+      payments: [
+        {
+          id: "pay_flow_1",
+          orderId: "ord_flow",
+          quoteId: "qt_ord_flow",
+          method: "AIRTEL_MONEY",
+          gateway: "MANUAL",
+          amountFcfa: 42500,
+          transactionReference: "AM-LBV-20261202-8899",
+          payerPhone: "+24107112233",
+          status: "CONFIRMED",
+          confirmedByUserId: "usr_admin_a5",
+          confirmedAt: "2026-12-03T03:05:00.000Z",
+          rejectionReason: null,
+          createdAt: "2026-12-03T03:01:00.000Z",
+        },
+      ],
+      statusHistory: [
+        {
+          id: "hist_1",
+          orderId: "ord_flow",
+          fromStatus: "QUOTE_READY",
+          toStatus: "PAYMENT_VERIFICATION",
+          changedByUserId: "usr_client_flow",
+          note: "Preuve de paiement manuel soumise (AM-LBV-20261202-8899)",
+          createdAt: "2026-12-03T03:01:00.000Z",
+        },
+        {
+          id: "hist_2",
+          orderId: "ord_flow",
+          fromStatus: "PAYMENT_VERIFICATION",
+          toStatus: "ORDER_CONFIRMED",
+          changedByUserId: "usr_admin_a5",
+          note: "Capture Airtel Money vérifiée sur compte marchand.",
+          createdAt: "2026-12-03T03:05:00.000Z",
+        },
+      ],
+    };
+
+    const fetchLiveDetail = vi.fn(
+      async () =>
+        new Response(JSON.stringify(LIVE_API_ORDER_DETAIL_PAYLOAD), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+    ) as unknown as typeof fetch;
+
+    const liveRes = await fetchOrderById("ord_flow", {
+      fetchImpl: fetchLiveDetail,
+      token: "tok_client",
+      baseUrl: "https://api.lambano.test",
+    });
+
+    expect(liveRes.notFound).toBe(false);
+    expect(liveRes.error).toBeNull();
+    expect(liveRes.detail?.order.orderNumber).toBe("LAM-2026-0042");
+    expect(liveRes.detail?.order.status).toBe("ORDER_CONFIRMED");
+    expect(liveRes.detail?.statusMeta?.clientLabel).toBe("Commande confirmée");
+    expect(liveRes.detail?.payments?.[0]?.amountFcfa).toBe(42500);
+    expect(liveRes.detail?.payments?.[0]?.method).toBe("AIRTEL_MONEY");
+    expect(liveRes.detail?.statusHistory?.map((h) => h.status)).toEqual([
+      "PAYMENT_VERIFICATION",
+      "ORDER_CONFIRMED",
+    ]);
+
+    const fetchInitialEntry = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            ...LIVE_API_ORDER_DETAIL_PAYLOAD,
+            statusHistory: [
+              {
+                id: "hist_0",
+                orderId: "ord_flow",
+                fromStatus: null,
+                toStatus: "REQUEST_RECEIVED",
+                changedByUserId: "usr_client_flow",
+                note: null,
+                createdAt: "2026-12-03T02:59:00.000Z",
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+    ) as unknown as typeof fetch;
+
+    const initialRes = await fetchOrderById("ord_flow", {
+      fetchImpl: fetchInitialEntry,
+      token: "tok_client",
+      baseUrl: "https://api.lambano.test",
+    });
+
+    expect(initialRes.error).toBeNull();
+    expect(initialRes.detail?.statusHistory?.[0]).toMatchObject({
+      id: "hist_0",
+      status: "REQUEST_RECEIVED",
+      fromStatus: null,
+      toStatus: "REQUEST_RECEIVED",
+    });
+
+    const fetchUnknownStatus = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            ...LIVE_API_ORDER_DETAIL_PAYLOAD,
+            statusHistory: [
+              {
+                id: "hist_bad",
+                orderId: "ord_flow",
+                fromStatus: "QUOTE_READY",
+                toStatus: "FUTURE_UNKNOWN_STATUS",
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+    ) as unknown as typeof fetch;
+
+    const unknownStatusRes = await fetchOrderById("ord_flow", {
+      fetchImpl: fetchUnknownStatus,
+      token: "tok_client",
+      baseUrl: "https://api.lambano.test",
+    });
+
+    expect(unknownStatusRes).toEqual({
+      detail: null,
+      notFound: false,
+      error: "Réponse de commande inattendue.",
+    });
+
+    const fetchEmptyHistoryStatus = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            ...LIVE_API_ORDER_DETAIL_PAYLOAD,
+            statusHistory: [
+              {
+                id: "hist_empty",
+                orderId: "ord_flow",
+                note: "sans statut",
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+    ) as unknown as typeof fetch;
+
+    const emptyHistoryStatusRes = await fetchOrderById("ord_flow", {
+      fetchImpl: fetchEmptyHistoryStatus,
+      token: "tok_client",
+      baseUrl: "https://api.lambano.test",
+    });
+
+    expect(emptyHistoryStatusRes).toEqual({
+      detail: null,
+      notFound: false,
+      error: "Réponse de commande inattendue.",
+    });
+  });
 });

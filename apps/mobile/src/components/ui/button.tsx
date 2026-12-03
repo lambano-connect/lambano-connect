@@ -22,6 +22,26 @@ export const buttonVariants = cva(
   },
 );
 
+/**
+ * Note React Native : `<Pressable>` ne propage pas `text-[#09090B]` aux `<Text>` enfants.
+ * Pour `variant="accent"`, appliquer `buttonTextVariants({ variant: "accent" })` (ou `text-[#09090B]`)
+ * directement sur le `<Text>` enfant afin de préserver le contraste AA (4.86:1 sur `#F2186E`).
+ */
+export const buttonTextVariants = cva("text-sm font-semibold", {
+  variants: {
+    variant: {
+      default: "text-white",
+      secondary: "text-white",
+      accent: "text-[#09090B]",
+      outline: "text-[#09090B]",
+      ghost: "text-[#09090B]",
+    },
+  },
+  defaultVariants: {
+    variant: "default",
+  },
+});
+
 export type MobileButtonProps = PressableProps &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean;
