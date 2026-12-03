@@ -170,7 +170,7 @@ describe("@lambano/web — Kit de composants et mises en page", () => {
     expect(clientHtml).toContain("Le transport est aux risques et périls du client.");
     expect(clientHtml).toContain('href="/boutique"');
     expect(clientHtml).toContain('href="/panier"');
-    expect(clientHtml).toContain('href="/connexion"');
+    expect(clientHtml).toContain("Vérification du compte");
 
     const adminHtml = renderToStaticMarkup(
       React.createElement(AdminShell, {

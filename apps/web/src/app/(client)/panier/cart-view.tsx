@@ -13,6 +13,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { QuoteLine } from "@/components/ui/quote-line";
+import { authClient } from "@/lib/auth-client";
 import {
   CART_STORAGE_KEY,
   createEmptyLocalCart,
@@ -23,6 +24,7 @@ import { trackQuoteRequested } from "@/lib/observability/posthog-web";
 
 export function CartView() {
   const [cart, setCart] = useState<LocalCartState | null>(null);
+  const sessionQuery = authClient.useSession();
 
   useEffect(() => {
     setCart(parseStoredCart(window.localStorage.getItem(CART_STORAGE_KEY)));
@@ -220,22 +222,40 @@ export function CartView() {
           validation.
         </p>
 
-        <Button asChild className="w-full">
-          <Link
-            href="/connexion?next=/panier"
-            onClick={() => {
-              trackQuoteRequested({
-                itemCount: cart.items.length,
-                receptionMode: cart.receptionMode,
-                amountEurCents: subtotalEurCents,
-                amountFcfa: subtotalFcfa,
-                channel: "cart",
-              });
-            }}
+        {sessionQuery.isPending ? (
+          <Button type="button" className="w-full" disabled>
+            Vérification de ta connexion…
+          </Button>
+        ) : sessionQuery.error ? (
+          <p role="alert" className="text-sm font-medium text-red-800">
+            Impossible de vérifier ta connexion. Actualise la page avant de continuer.
+          </p>
+        ) : sessionQuery.data ? (
+          <p
+            role="status"
+            className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
           >
-            Continuer pour demander mon devis
-          </Link>
-        </Button>
+            Tu es connecté. La demande de devis en ligne n&apos;est pas encore disponible; ton
+            panier est conservé.
+          </p>
+        ) : (
+          <Button asChild className="w-full">
+            <Link
+              href="/connexion?next=/panier"
+              onClick={() => {
+                trackQuoteRequested({
+                  itemCount: cart.items.length,
+                  receptionMode: cart.receptionMode,
+                  amountEurCents: subtotalEurCents,
+                  amountFcfa: subtotalFcfa,
+                  channel: "cart",
+                });
+              }}
+            >
+              Se connecter pour demander mon devis
+            </Link>
+          </Button>
+        )}
       </aside>
     </div>
   );

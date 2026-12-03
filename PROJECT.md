@@ -5,7 +5,7 @@
 - **Monorepo Topology**: Turborepo + pnpm workspaces managing 4 packages:
   - `packages/shared` (`@lambano/shared`): Zod schemas, monetary conversion (`1 € = 655,957 FCFA`), 10-state order machine, MCP tool contracts (`src/mcp.ts`).
   - `apps/api` (`@lambano/api`): NestJS v12.5 running on `@nestjs/platform-node` (NodeAdapter `node:http`), Drizzle ORM (19 tables) + `postgres.js`, Better-Auth with Drizzle adapter and bearer plugin.
-  - `apps/web` (`@lambano/web`): Next.js 15.5 App Router, Tailwind CSS v4, Radix UI, Generative UI cards.
+  - `apps/web` (`@lambano/web`): Next.js 16.5 App Router, Tailwind CSS v4, Radix UI, Generative UI cards.
   - `apps/mobile` (`@lambano/mobile`): Expo SDK 58, Expo Router, NativeWind v4, RN Reusables, EAS build profiles.
 - **AI & MCP Architecture (ADR 0002)**:
   - Omnibox C3 URL parsing / chat classifier.

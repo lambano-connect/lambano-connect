@@ -1,8 +1,9 @@
 import { BRAND_PROMISE } from "@lambano/shared";
-import { Home, MessageCircle, Search, ShoppingBag, ShoppingCart, User } from "lucide-react";
+import { Home, MessageCircle, Search, ShoppingBag, ShoppingCart } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { LambanoLogo } from "@/components/brand/lambano-logo";
+import { ClientAuthNavigation } from "@/components/layout/client-auth-navigation";
 
 export interface ClientShellProps {
   children: ReactNode;
@@ -48,12 +49,7 @@ export function ClientShell({ children }: ClientShellProps) {
               <span className="hidden sm:inline">Panier</span>
             </Link>
 
-            <Link
-              href="/connexion"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#A00F48] px-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#09090B] sm:px-3.5"
-            >
-              Connexion
-            </Link>
+            <ClientAuthNavigation variant="header" />
           </nav>
         </div>
       </header>
@@ -120,13 +116,7 @@ export function ClientShell({ children }: ClientShellProps) {
           <ShoppingCart className="h-4 w-4" aria-hidden="true" />
           <span>Panier</span>
         </Link>
-        <Link
-          href="/connexion"
-          className="flex min-h-[56px] flex-col items-center justify-center gap-1 px-1 py-2 text-xs font-medium text-[#A00F48] hover:bg-zinc-50"
-        >
-          <User className="h-4 w-4" aria-hidden="true" />
-          <span>Connexion</span>
-        </Link>
+        <ClientAuthNavigation variant="mobile" />
       </nav>
     </div>
   );
