@@ -182,7 +182,20 @@ export async function identifyMobileUser(
     return false;
   }
 
-  const anonId = cachedAnonymousDistinctId;
+  let anonId = cachedAnonymousDistinctId;
+  if (anonId === null) {
+    try {
+      const stored = await getTokenStorageAdapter(deps?.storageAdapter).getItem(
+        POSTHOG_DISTINCT_ID_STORAGE_KEY,
+      );
+      if (stored?.trim()) {
+        anonId = stored.trim();
+        cachedAnonymousDistinctId = anonId;
+      }
+    } catch {
+      // Ignore storage read failure on cold start
+    }
+  }
   activeIdentifiedUserId = safeUser.id;
 
   if (anonId && anonId !== safeUser.id) {
@@ -217,6 +230,11 @@ export function trackMobileFunnelEvent(
   properties?: Partial<FunnelEventProperties> & Record<string, unknown>,
   deps?: MobileObservabilityDeps,
 ): Promise<boolean> {
+  const config = resolveMobilePostHogConfig(deps?.env);
+  if (!config.enabled) {
+    return Promise.resolve(false);
+  }
+
   const validatedEvent = FunnelEventNameSchema.parse(eventName);
   return sendPostHogCapture(validatedEvent, properties ?? {}, deps);
 }

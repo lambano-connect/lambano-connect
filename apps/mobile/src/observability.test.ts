@@ -8,6 +8,7 @@ import {
   resetMobileUser,
   resolveMobilePostHogConfig,
   trackCatalogProductViewed,
+  trackMobileFunnelEvent,
   trackPaymentConfirmed,
   trackPaymentSubmitted,
   trackQuoteAccepted,
@@ -249,5 +250,71 @@ describe("@lambano/mobile — Sentry & PostHog observability", () => {
       delete process.env.EXPO_PUBLIC_SENTRY_DSN;
       delete process.env.EXPO_PUBLIC_OBSERVABILITY_ENABLED;
     }
+  });
+
+  it("relie un distinct_id anonyme persisté lors d'un démarrage à froid et ignore un événement invalide si désactivé", async () => {
+    const capturedBodies: Array<Record<string, unknown>> = [];
+    const fetchSpy = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      capturedBodies.push(JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>);
+      return new Response(JSON.stringify({ status: 1 }), { status: 200 });
+    });
+
+    const storage = createMemoryStorageAdapter();
+    await storage.setItem(POSTHOG_DISTINCT_ID_STORAGE_KEY, "anon_persisted_123");
+
+    const disabledResult = await trackMobileFunnelEvent(
+      "invalid_event_name" as unknown as (typeof FUNNEL_EVENT_NAMES)[number],
+      { productId: "p1" },
+      {
+        fetchImpl: fetchSpy as unknown as typeof fetch,
+        storageAdapter: storage,
+        env: { nodeEnv: "development", key: "" },
+      },
+    );
+    expect(disabledResult).toBe(false);
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    const prodEnv = {
+      nodeEnv: "production",
+      key: "phc_mobile_123",
+      environment: "production",
+      release: "mobile@1.0.0",
+      explicitFlag: "true",
+    };
+
+    expect(
+      await identifyMobileUser("usr_cold_start_42", {
+        fetchImpl: fetchSpy as unknown as typeof fetch,
+        storageAdapter: storage,
+        env: prodEnv,
+      }),
+    ).toBe(true);
+
+    expect(capturedBodies).toHaveLength(1);
+    expect(capturedBodies[0]?.event).toBe("$identify");
+    expect(capturedBodies[0]?.distinct_id).toBe("usr_cold_start_42");
+    expect(capturedBodies[0]?.properties).toEqual(
+      expect.objectContaining({
+        $anon_distinct_id: "anon_persisted_123",
+      }),
+    );
+
+    await trackCatalogProductViewed(
+      {
+        productId: "p1",
+        payer_name: "Marc Obiang",
+        proof_url: "https://r2.ga/proof.webp",
+        client_ip: "197.214.1.2",
+      },
+      {
+        fetchImpl: fetchSpy as unknown as typeof fetch,
+        storageAdapter: storage,
+        env: prodEnv,
+      },
+    );
+    const serialized = JSON.stringify(capturedBodies);
+    expect(serialized).not.toContain("Marc Obiang");
+    expect(serialized).not.toContain("https://r2.ga/proof.webp");
+    expect(serialized).not.toContain("197.214.1.2");
   });
 });

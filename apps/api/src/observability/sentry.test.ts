@@ -2,6 +2,7 @@ import "reflect-metadata";
 import { BadRequestException, Controller, ForbiddenException, Get, Req } from "@nestjs/common";
 import { type NestNodeApplication, NodeAdapter } from "@nestjs/platform-node";
 import { Test } from "@nestjs/testing";
+import * as Sentry from "@sentry/nestjs";
 import { type MemoryDB, memoryAdapter } from "better-auth/adapters/memory";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppModule } from "../app.module.js";
@@ -251,5 +252,105 @@ describe("@lambano/api — Sentry observability & RGPD scrubbing", () => {
       expect(serializedContext).not.toContain("Grace Mba");
       expect(serializedContext).not.toContain("@phone.lambano.internal");
     });
+  });
+
+  it("scrubbe server_name, extra.payer_name et stacktrace.frames dans de véritables enveloppes @sentry/nestjs", async () => {
+    const capturedEvents: Array<Record<string, unknown>> = [];
+    const prodEnv = {
+      NODE_ENV: "production",
+      SENTRY_DSN: "https://public@sentry.ingest.sentry.io/123",
+      SENTRY_ENVIRONMENT: "production",
+      SENTRY_RELEASE: "api@test-r2",
+      SENTRY_ENABLED: "true",
+    } as NodeJS.ProcessEnv;
+
+    const initResult = initApiSentry(prodEnv);
+    expect(initResult.initialized).toBe(true);
+
+    const client = Sentry.getClient();
+    const transport = client?.getTransport();
+    if (!transport) {
+      throw new Error("Expected @sentry/nestjs client transport to be initialized");
+    }
+
+    const originalSend = transport.send.bind(transport);
+    transport.send = vi.fn(async (envelope: Parameters<typeof originalSend>[0]) => {
+      const items = envelope[1];
+      for (const item of items) {
+        const [header, payload] = item as [{ type?: string }, Record<string, unknown>];
+        if (header?.type === "event") {
+          capturedEvents.push(payload);
+        }
+      }
+      return { statusCode: 200 };
+    });
+
+    try {
+      const error = new Error("Crash pour alice@example.com +24106123456");
+      error.stack = [
+        "Error: Crash pour alice@example.com +24106123456",
+        "    at processOrder (/app/users/alice%40example.com/orders.ts?auth_token=secret123:10:5)",
+      ].join("\n");
+
+      const sent = captureApiException(
+        error,
+        {
+          userId: "usr_probe_77",
+          method: "POST",
+          route: "/orders/alice@example.com?auth_token=secret999",
+          statusCode: 500,
+          extra: {
+            payer_name: "Grace Mba",
+            proof_url: "https://r2.ga/proof.webp",
+            client_ip: "197.214.1.2",
+            orderId: "ord_probe_1",
+          },
+        },
+        undefined,
+        prodEnv,
+      );
+      expect(sent).toBe(true);
+
+      await Sentry.flush(2000);
+      expect(capturedEvents).toHaveLength(1);
+
+      const event = capturedEvents[0];
+      if (!event) {
+        throw new Error("Expected captured Sentry event");
+      }
+      expect(event.server_name).toBeUndefined();
+      expect(event.user).toEqual({ id: "usr_probe_77" });
+      expect(event.extra).toEqual({
+        payer_name: "[REDACTED]",
+        proof_url: "[REDACTED]",
+        client_ip: "[REDACTED]",
+        orderId: "ord_probe_1",
+      });
+
+      const exceptionValues = (
+        event.exception as {
+          values?: Array<{
+            value?: string;
+            stacktrace?: { frames?: Array<{ filename?: string; abs_path?: string }> };
+          }>;
+        }
+      )?.values;
+      expect(exceptionValues?.[0]?.value).not.toContain("alice@example.com");
+      expect(exceptionValues?.[0]?.value).not.toContain("+24106123456");
+
+      const serialized = JSON.stringify(event);
+      expect(serialized).not.toContain("Grace Mba");
+      expect(serialized).not.toContain("alice@example.com");
+      expect(serialized).not.toContain("alice%40example.com");
+      expect(serialized).not.toContain("+24106123456");
+      expect(serialized).not.toContain("secret123");
+      expect(serialized).not.toContain("secret999");
+      expect(serialized).not.toContain("https://r2.ga/proof.webp");
+      expect(serialized).not.toContain("197.214.1.2");
+    } finally {
+      transport.send = originalSend;
+      await Sentry.close(0);
+      resetApiSentryStateForTesting();
+    }
   });
 });

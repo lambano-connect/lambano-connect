@@ -77,6 +77,10 @@ const NORMALIZED_SENSITIVE_KEYS = new Set<string>([
   "msisdn",
   "payerphone",
   "recipientphone",
+  "payername",
+  "customername",
+  "buyername",
+  "sendername",
   "recipientname",
   "clientname",
   "name",
@@ -84,6 +88,12 @@ const NORMALIZED_SENSITIVE_KEYS = new Set<string>([
   "fullname",
   "firstname",
   "lastname",
+  "displayname",
+  "nickname",
+  "surname",
+  "givenname",
+  "familyname",
+  "middlename",
   "address",
   "addressdetails",
   "neighborhood",
@@ -93,32 +103,96 @@ const NORMALIZED_SENSITIVE_KEYS = new Set<string>([
   "zipcode",
   "password",
   "passwd",
+  "pwd",
   "token",
   "accesstoken",
   "refreshtoken",
   "idtoken",
   "sessiontoken",
+  "authtoken",
+  "csrftoken",
+  "xsrftoken",
   "secret",
   "authorization",
+  "proxyauthorization",
   "cookie",
   "setcookie",
   "jwt",
   "session",
+  "sessionid",
+  "xsessionid",
   "payer",
   "transactionreference",
   "proof",
+  "proofurl",
+  "proofkey",
   "proofobjectkey",
   "r2objectkey",
+  "objectkey",
   "mediafileid",
   "uploadurl",
   "downloadurl",
+  "signedurl",
+  "presignedurl",
   "ip",
   "ipaddress",
+  "clientip",
   "userip",
+  "remoteip",
+  "sourceip",
+  "realip",
   "remoteaddress",
   "xforwardedfor",
+  "xoriginalforwardedfor",
+  "xforwardedhost",
   "xrealip",
+  "cfconnectingip",
+  "trueclientip",
+  "xclientip",
+  "forwarded",
   "xapikey",
+  "apikey",
+  "xauthtoken",
+  "xcsrftoken",
+  "xxsrftoken",
+]);
+
+const SENSITIVE_KEY_TOKENS = new Set<string>([
+  "email",
+  "mail",
+  "phone",
+  "telephone",
+  "tel",
+  "msisdn",
+  "whatsapp",
+  "name",
+  "username",
+  "address",
+  "street",
+  "neighborhood",
+  "postal",
+  "zipcode",
+  "password",
+  "passwd",
+  "pwd",
+  "secret",
+  "token",
+  "jwt",
+  "bearer",
+  "authorization",
+  "cookie",
+  "cookies",
+  "credential",
+  "credentials",
+  "signature",
+  "session",
+  "proof",
+  "presigned",
+  "ip",
+  "ipaddress",
+  "forwarded",
+  "csrf",
+  "xsrf",
 ]);
 
 const SENSITIVE_KEY_SUBSTRINGS = [
@@ -138,28 +212,111 @@ const SENSITIVE_KEY_SUBSTRINGS = [
   "mediafileid",
   "uploadurl",
   "downloadurl",
+  "signedurl",
+  "presignedurl",
   "transactionreference",
 ] as const;
 
 const SENSITIVE_HEADER_KEYS = new Set<string>([
   "authorization",
+  "proxy-authorization",
   "cookie",
   "set-cookie",
   "x-forwarded-for",
+  "x-original-forwarded-for",
+  "x-forwarded-host",
   "x-real-ip",
+  "x-client-ip",
+  "cf-connecting-ip",
+  "true-client-ip",
+  "forwarded",
+  "via",
   "x-api-key",
+  "x-auth-token",
+  "x-csrf-token",
+  "x-xsrf-token",
+  "x-session-id",
 ]);
 
+function tokenizeKey(key: string): string[] {
+  return key
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+}
+
 function normalizeKey(key: string): string {
-  return key.toLowerCase().replace(/[-_\s]/g, "");
+  return key.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
 export function isSensitiveObservabilityKey(key: string): boolean {
   const normalized = normalizeKey(key);
+  if (!normalized) {
+    return false;
+  }
   if (NORMALIZED_SENSITIVE_KEYS.has(normalized)) {
     return true;
   }
-  return SENSITIVE_KEY_SUBSTRINGS.some((fragment) => normalized.includes(fragment));
+  if (SENSITIVE_KEY_SUBSTRINGS.some((fragment) => normalized.includes(fragment))) {
+    return true;
+  }
+
+  const tokens = tokenizeKey(key);
+  if (tokens.some((token) => SENSITIVE_KEY_TOKENS.has(token))) {
+    return true;
+  }
+
+  const tokenSet = new Set(tokens);
+  const hasUrlOrLink = tokenSet.has("url") || tokenSet.has("uri") || tokenSet.has("link");
+  if (
+    hasUrlOrLink &&
+    (tokenSet.has("proof") ||
+      tokenSet.has("signed") ||
+      tokenSet.has("presigned") ||
+      tokenSet.has("upload") ||
+      tokenSet.has("download"))
+  ) {
+    return true;
+  }
+
+  if (
+    tokenSet.has("key") &&
+    (tokenSet.has("proof") ||
+      tokenSet.has("r2") ||
+      tokenSet.has("s3") ||
+      tokenSet.has("object") ||
+      tokenSet.has("storage") ||
+      tokenSet.has("media") ||
+      tokenSet.has("upload") ||
+      tokenSet.has("api") ||
+      tokenSet.has("auth") ||
+      tokenSet.has("secret") ||
+      tokenSet.has("private") ||
+      tokenSet.has("signing") ||
+      tokenSet.has("access") ||
+      tokenSet.has("encryption"))
+  ) {
+    return true;
+  }
+
+  if (
+    tokenSet.has("mobile") &&
+    (tokenSet.has("number") ||
+      tokenSet.has("payer") ||
+      tokenSet.has("client") ||
+      tokenSet.has("user") ||
+      tokenSet.has("customer") ||
+      tokenSet.has("recipient") ||
+      tokenSet.has("sender") ||
+      tokenSet.has("buyer") ||
+      tokenSet.has("contact"))
+  ) {
+    return true;
+  }
+
+  return false;
 }
 
 export function resolveObservabilityEnvironment(
@@ -210,36 +367,53 @@ export function scrubPiiText(text: string): string {
 
   let result = text;
 
-  // Mask query-string PII and presigned S3/R2 parameters first
+  // Mask sensitive query-string parameters (including prefixed/compound keys and X-Amz-*) first
   result = result.replace(
-    /([?&](?:token|access_token|refresh_token|id_token|session_token|email|phone|tel|password|secret|code|sig|signature|X-Amz-[A-Za-z0-9_-]+)=)([^&#\s]+)/gi,
-    `$1${REDACTED_VALUE}`,
+    /([?&])([A-Za-z0-9_.-]+)=([^&#\s]+)/g,
+    (fullMatch, prefix: string, paramName: string) => {
+      const lowerParam = paramName.toLowerCase();
+      if (
+        lowerParam === "code" ||
+        lowerParam === "sig" ||
+        lowerParam.startsWith("x-amz-") ||
+        isSensitiveObservabilityKey(paramName)
+      ) {
+        return `${prefix}${paramName}=${REDACTED_VALUE}`;
+      }
+      return fullMatch;
+    },
   );
 
-  // Mask Bearer tokens and JWTs
-  result = result.replace(/Bearer\s+[A-Za-z0-9\-._~+/]+=*/gi, `Bearer ${REDACTED_TOKEN}`);
+  // Mask Bearer tokens (including URL-encoded spaces) and JWTs
+  result = result.replace(/Bearer(?:\s+|%20)+[A-Za-z0-9\-._~+/]+=*/gi, `Bearer ${REDACTED_TOKEN}`);
   result = result.replace(
     /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g,
     REDACTED_TOKEN,
   );
 
-  // Mask email addresses (including synthetic @phone.lambano.internal)
-  result = result.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, REDACTED_EMAIL);
-
-  // Mask international E.164 / 00-prefixed phone numbers (e.g., +241062001122, 00241 06 20 01 12 2, +33612345678)
+  // Mask email addresses (including synthetic @phone.lambano.internal and URL-encoded %40)
   result = result.replace(
-    /(?<![A-Za-z0-9_])(?:\+|00)\d{1,3}(?:[\s.-]?\(?\d{1,4}\)?){2,6}(?![A-Za-z0-9_])/g,
+    /[A-Za-z0-9._%+-]+(?:@|%40)[A-Za-z0-9-]+(?:(?:\.|%2[Ee])[A-Za-z0-9-]+)*(?:\.|%2[Ee])[A-Za-z]{2,}/gi,
+    REDACTED_EMAIL,
+  );
+
+  // Mask international E.164 / 00-prefixed / URL-encoded (%2B) phone numbers (e.g., +241062001122, 00241 06 20 01 12 2, %2B33%206%2012%2034%2056%2078)
+  result = result.replace(
+    /(?<![A-Za-z0-9_])(?:\+|%2[Bb]|00)\d{1,3}(?:(?:[\s.-]|%20|%2[Dd])?(?:\(|%28)?\d{1,4}(?:\)|%29)?){2,6}(?![A-Za-z0-9_])/g,
     (match) => {
-      const digitsOnly = match.replace(/\D/g, "");
+      const digitsOnly = match.replace(/%2[0BbDd]|%2[89]/gi, "").replace(/\D/g, "");
       return digitsOnly.length >= 8 ? REDACTED_PHONE : match;
     },
   );
 
-  // Mask Gabon local phone numbers (01..., 06..., 07... with 8 to 10 digits)
-  result = result.replace(/(?<![A-Za-z0-9_])0[167](?:[\s.-]?\d){6,8}(?![A-Za-z0-9_])/g, (match) => {
-    const digitsOnly = match.replace(/\D/g, "");
-    return digitsOnly.length >= 8 && digitsOnly.length <= 10 ? REDACTED_PHONE : match;
-  });
+  // Mask Gabon local phone numbers (01..., 02..., 06..., 07... with 8 to 10 digits)
+  result = result.replace(
+    /(?<![A-Za-z0-9_])0[1267](?:(?:[\s.-]|%20|%2[Dd])?\d){6,8}(?![A-Za-z0-9_])/g,
+    (match) => {
+      const digitsOnly = match.replace(/%20|%2[Dd]/gi, "").replace(/\D/g, "");
+      return digitsOnly.length >= 8 && digitsOnly.length <= 10 ? REDACTED_PHONE : match;
+    },
+  );
 
   return result;
 }
@@ -409,13 +583,35 @@ export interface SentryRequestLike {
   [key: string]: unknown;
 }
 
+export interface SentryStackFrameLike {
+  filename?: string;
+  abs_path?: string;
+  module?: string;
+  function?: string;
+  vars?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
+export interface SentryStacktraceLike {
+  frames?: SentryStackFrameLike[];
+  [key: string]: unknown;
+}
+
 export interface SentryExceptionValueLike {
   type?: string;
   value?: string;
+  stacktrace?: SentryStacktraceLike;
+  [key: string]: unknown;
+}
+
+export interface SentryThreadValueLike {
+  name?: string;
+  stacktrace?: SentryStacktraceLike;
   [key: string]: unknown;
 }
 
 export interface SentryEventLike {
+  server_name?: string;
   user?: ObservabilityUserInput | null;
   request?: SentryRequestLike;
   breadcrumbs?: SentryBreadcrumbLike[];
@@ -423,15 +619,56 @@ export interface SentryEventLike {
   contexts?: Record<string, unknown>;
   tags?: Record<string, unknown>;
   message?: string;
+  stacktrace?: SentryStacktraceLike;
   exception?: {
     values?: SentryExceptionValueLike[];
+    [key: string]: unknown;
+  };
+  threads?: {
+    values?: SentryThreadValueLike[];
     [key: string]: unknown;
   };
   [key: string]: unknown;
 }
 
+function sanitizeSentryStacktrace(stacktrace: SentryStacktraceLike): SentryStacktraceLike {
+  if (!Array.isArray(stacktrace.frames)) {
+    return { ...stacktrace };
+  }
+
+  return {
+    ...stacktrace,
+    frames: stacktrace.frames.map((frame) => {
+      if (!frame || typeof frame !== "object") {
+        return frame;
+      }
+      const nextFrame: SentryStackFrameLike = { ...frame };
+      if (typeof nextFrame.filename === "string") {
+        nextFrame.filename = scrubPiiText(nextFrame.filename);
+      }
+      if (typeof nextFrame.abs_path === "string") {
+        nextFrame.abs_path = scrubPiiText(nextFrame.abs_path);
+      }
+      if (typeof nextFrame.module === "string") {
+        nextFrame.module = scrubPiiText(nextFrame.module);
+      }
+      if (typeof nextFrame.function === "string") {
+        nextFrame.function = scrubPiiText(nextFrame.function);
+      }
+      if (nextFrame.vars && typeof nextFrame.vars === "object") {
+        nextFrame.vars = sanitizeObservabilityRecord(nextFrame.vars);
+      }
+      return nextFrame;
+    }),
+  };
+}
+
 export function sanitizeSentryEvent<T extends SentryEventLike>(event: T): T {
   const next: SentryEventLike = { ...event };
+
+  if ("server_name" in next) {
+    delete next.server_name;
+  }
 
   const safeUser = sanitizeObservabilityUser(event.user);
   if (safeUser) {
@@ -486,6 +723,10 @@ export function sanitizeSentryEvent<T extends SentryEventLike>(event: T): T {
     next.message = scrubPiiText(event.message);
   }
 
+  if (event.stacktrace && typeof event.stacktrace === "object") {
+    next.stacktrace = sanitizeSentryStacktrace(event.stacktrace);
+  }
+
   if (event.exception && Array.isArray(event.exception.values)) {
     next.exception = {
       ...event.exception,
@@ -493,6 +734,22 @@ export function sanitizeSentryEvent<T extends SentryEventLike>(event: T): T {
         ...entry,
         ...(typeof entry.type === "string" ? { type: scrubPiiText(entry.type) } : {}),
         ...(typeof entry.value === "string" ? { value: scrubPiiText(entry.value) } : {}),
+        ...(entry.stacktrace && typeof entry.stacktrace === "object"
+          ? { stacktrace: sanitizeSentryStacktrace(entry.stacktrace) }
+          : {}),
+      })),
+    };
+  }
+
+  if (event.threads && Array.isArray(event.threads.values)) {
+    next.threads = {
+      ...event.threads,
+      values: event.threads.values.map((thread) => ({
+        ...thread,
+        ...(typeof thread.name === "string" ? { name: scrubPiiText(thread.name) } : {}),
+        ...(thread.stacktrace && typeof thread.stacktrace === "object"
+          ? { stacktrace: sanitizeSentryStacktrace(thread.stacktrace) }
+          : {}),
       })),
     };
   }
