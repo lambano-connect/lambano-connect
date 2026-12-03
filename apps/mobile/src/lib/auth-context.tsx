@@ -1,0 +1,88 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import * as React from "react";
+import {
+  type AuthSession,
+  type AuthUser,
+  fetchCurrentSession,
+  signOutSession,
+} from "./auth-client";
+
+export const AUTH_SESSION_QUERY_KEY = ["auth", "session"] as const;
+
+export type AuthStatus = "loading" | "authenticated" | "unauthenticated" | "error";
+
+export interface AuthSessionContextValue {
+  status: AuthStatus;
+  session: AuthSession | null;
+  user: AuthUser | null;
+  error: string | null;
+  isRefetching: boolean;
+  refreshSession: () => Promise<void>;
+  setAuthenticatedSession: (session: AuthSession) => void;
+  signOut: () => Promise<void>;
+  continueAsGuest: () => void;
+}
+
+const AuthSessionContext = React.createContext<AuthSessionContextValue | null>(null);
+
+export function AuthSessionProvider({ children }: { children: React.ReactNode }) {
+  const queryClient = useQueryClient();
+
+  const sessionQuery = useQuery({
+    queryKey: AUTH_SESSION_QUERY_KEY,
+    queryFn: async () => {
+      const result = await fetchCurrentSession();
+      if (result.status === "error") {
+        throw new Error(result.error);
+      }
+      return result.session;
+    },
+    retry: 1,
+    staleTime: 0,
+  });
+
+  const status: AuthStatus = sessionQuery.isLoading
+    ? "loading"
+    : sessionQuery.isError
+      ? "error"
+      : sessionQuery.data
+        ? "authenticated"
+        : "unauthenticated";
+
+  const value: AuthSessionContextValue = {
+    status,
+    session: sessionQuery.data ?? null,
+    user: sessionQuery.data?.user ?? null,
+    error: sessionQuery.error instanceof Error ? sessionQuery.error.message : null,
+    isRefetching: sessionQuery.isRefetching,
+    refreshSession: async () => {
+      await sessionQuery.refetch();
+    },
+    setAuthenticatedSession: (nextSession) => {
+      queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, nextSession);
+      void queryClient.invalidateQueries({ queryKey: ["orders"] });
+      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      void queryClient.invalidateQueries({ queryKey: ["operator"] });
+    },
+    signOut: async () => {
+      await signOutSession();
+      queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, null);
+      queryClient.removeQueries({ queryKey: ["orders"] });
+      queryClient.removeQueries({ queryKey: ["notifications"] });
+      queryClient.removeQueries({ queryKey: ["operator"] });
+    },
+    continueAsGuest: () => {
+      queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, null);
+    },
+  };
+
+  return <AuthSessionContext.Provider value={value}>{children}</AuthSessionContext.Provider>;
+}
+
+export function useAuthSession(): AuthSessionContextValue {
+  const ctx = React.useContext(AuthSessionContext);
+  if (!ctx) {
+    throw new Error("useAuthSession doit être utilisé à l'intérieur d'AuthSessionProvider.");
+  }
+  return ctx;
+}

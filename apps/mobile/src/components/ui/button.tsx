@@ -4,14 +4,16 @@ import * as React from "react";
 import { Pressable, type PressableProps } from "react-native";
 import { cn } from "@/lib/utils";
 
-const buttonVariants = cva(
+export const buttonVariants = cva(
   "min-h-[44px] flex-row items-center justify-center rounded-lg px-4 py-2.5",
   {
     variants: {
       variant: {
-        default: "bg-[#F2186E] active:bg-[#A00F48]",
-        secondary: "bg-[#A00F48] active:bg-zinc-900",
-        outline: "border border-zinc-300 bg-white",
+        default: "bg-[#A00F48] active:bg-[#7D0B37]",
+        secondary: "bg-[#09090B] active:bg-zinc-800",
+        accent: "bg-[#F2186E] active:bg-[#A00F48]",
+        outline: "border border-zinc-300 bg-white active:bg-zinc-100",
+        ghost: "bg-transparent active:bg-zinc-100",
       },
     },
     defaultVariants: {
@@ -27,10 +29,15 @@ export type MobileButtonProps = PressableProps &
   };
 
 export const Button = React.forwardRef<React.ComponentRef<typeof Pressable>, MobileButtonProps>(
-  ({ className, variant, asChild = false, ...props }, ref) => {
+  ({ className, variant, asChild = false, accessibilityRole = "button", ...props }, ref) => {
     const Component = asChild ? Slot.Pressable : Pressable;
     return (
-      <Component className={cn(buttonVariants({ variant }), className)} ref={ref} {...props} />
+      <Component
+        accessibilityRole={accessibilityRole}
+        className={cn(buttonVariants({ variant }), props.disabled && "opacity-60", className)}
+        ref={ref}
+        {...props}
+      />
     );
   },
 );
