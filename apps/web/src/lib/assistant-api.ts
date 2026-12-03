@@ -65,6 +65,7 @@ export async function queryOmniboxAssistant(
     const catalogResult = await searchCatalog(
       { query: "", marketplace: input.marketplace },
       fetchImpl,
+      baseUrl,
     );
     return {
       mode: "manual_fallback",
@@ -158,7 +159,7 @@ export async function queryOmniboxAssistant(
   }
 
   if (classified.kind === "url") {
-    const parsedUrlResult = await parseCatalogUrl(classified.url, fetchImpl);
+    const parsedUrlResult = await parseCatalogUrl(classified.url, fetchImpl, baseUrl);
     const cards: AiUiCardPayload[] = parsedUrlResult.product
       ? [
           ProductUiCardSchema.parse({
@@ -187,6 +188,7 @@ export async function queryOmniboxAssistant(
   const fallbackCatalog = await searchCatalog(
     { query: classified.query, marketplace: input.marketplace },
     fetchImpl,
+    baseUrl,
   );
   const fallbackCards: AiUiCardPayload[] = fallbackCatalog.items.map((product) =>
     ProductUiCardSchema.parse({

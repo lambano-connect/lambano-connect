@@ -3,15 +3,19 @@ function extractHostname(entry: string): string | null {
   if (!trimmed) {
     return null;
   }
+  const normalized = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(trimmed) ? trimmed : `http://${trimmed}`;
   try {
-    return new URL(trimmed).hostname;
+    return new URL(normalized).hostname || null;
   } catch {
-    return (
-      trimmed
-        .replace(/^https?:\/\//i, "")
-        .split("/")[0]
-        ?.split(":")[0] || null
-    );
+    const authority = trimmed.replace(/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//, "").split("/")[0];
+    if (!authority) {
+      return null;
+    }
+    if (authority.startsWith("[")) {
+      const endBracket = authority.indexOf("]");
+      return endBracket !== -1 ? authority.slice(0, endBracket + 1) : null;
+    }
+    return authority.split(":")[0] || null;
   }
 }
 

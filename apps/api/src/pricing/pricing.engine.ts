@@ -69,12 +69,14 @@ export class PricingEngine {
     let billableWeightGrams = 0;
     let baseTransportEurCents = 0;
     let forwarderCostEurCents = 0;
-    let highValueThresholdEurCents = fallbackRule.highValueThresholdEurCents;
-    let highValueSurchargeBp = fallbackRule.highValueSurchargeBp;
+    let highValueThresholdEurCents = Number.POSITIVE_INFINITY;
+    let highValueSurchargeBp = 0;
+    let hasAppliedRule = false;
 
     for (const [category, rawGrams] of gramsByCategory.entries()) {
       if (rawGrams <= 0) continue;
       const rule = rulesByCategory.get(category) ?? fallbackRule;
+      hasAppliedRule = true;
       const step = Math.max(1, rule.weightStepGrams);
       const minBillable = Math.max(step, rule.minBillableWeightGrams);
       const categoryBillableGrams = Math.max(minBillable, Math.ceil(rawGrams / step) * step);
@@ -91,6 +93,11 @@ export class PricingEngine {
         rule.highValueThresholdEurCents,
       );
       highValueSurchargeBp = Math.max(highValueSurchargeBp, rule.highValueSurchargeBp);
+    }
+
+    if (!hasAppliedRule) {
+      highValueThresholdEurCents = fallbackRule.highValueThresholdEurCents;
+      highValueSurchargeBp = fallbackRule.highValueSurchargeBp;
     }
 
     const highValueSurchargeEurCents =
@@ -129,6 +136,10 @@ export class PricingEngine {
       handlingFeeEurCents +
       deliveryFeeEurCents;
     const totalFcfa = eurCentsToFcfa(totalEurCents);
+
+    if (totalEurCents <= 0 || totalFcfa <= 0) {
+      throw new BadRequestException("Le montant total du devis doit être strictement positif.");
+    }
 
     const card = ProvisionalQuoteCardSchema.parse({
       cardType: "provisional_quote_card",

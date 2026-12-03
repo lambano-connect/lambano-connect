@@ -100,5 +100,10 @@ describe("@lambano/web — M5 Better-Auth French error mapping (auth-form.tsx & 
       React.createElement(AuthForm, { initialErrorCode: "TOKEN_EXPIRED" }),
     );
     expect(formWithCodeHtml).toContain(WEB_AUTH_ERROR_MESSAGES.TOKEN_EXPIRED);
+
+    const formWithEmptyErrorAndCodeHtml = renderToStaticMarkup(
+      React.createElement(AuthForm, { initialError: "", initialErrorCode: "TOKEN_EXPIRED" }),
+    );
+    expect(formWithEmptyErrorAndCodeHtml).toContain(WEB_AUTH_ERROR_MESSAGES.TOKEN_EXPIRED);
   });
 });

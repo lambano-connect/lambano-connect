@@ -93,6 +93,30 @@ describe("AssistantModule Omnibox C3 & Conformité RGPD UE-Paris (#17)", () => {
     expect(() =>
       resolveEuLlmConfig({
         AI_ASSISTANT_ENABLED: "true",
+        AI_LLM_PROVIDER: "mistral",
+        MISTRAL_BASE_URL: "https://api.mistral.ai:8443/v1",
+      } as NodeJS.ProcessEnv),
+    ).toThrow(EuLlmConfigurationError);
+
+    expect(() =>
+      resolveEuLlmConfig({
+        AI_ASSISTANT_ENABLED: "true",
+        AI_LLM_PROVIDER: "mistral",
+        MISTRAL_BASE_URL: "https://api.mistral.ai/evil",
+      } as NodeJS.ProcessEnv),
+    ).toThrow(EuLlmConfigurationError);
+
+    expect(() =>
+      resolveEuLlmConfig({
+        AI_ASSISTANT_ENABLED: "true",
+        AI_LLM_PROVIDER: "mistral",
+        MISTRAL_BASE_URL: "https://user:pass@api.mistral.ai/v1?x=1#y",
+      } as NodeJS.ProcessEnv),
+    ).toThrow(EuLlmConfigurationError);
+
+    expect(() =>
+      resolveEuLlmConfig({
+        AI_ASSISTANT_ENABLED: "true",
         AI_LLM_PROVIDER: "vertex_ai",
         VERTEX_AI_LOCATION: "us-central1",
       } as NodeJS.ProcessEnv),
@@ -230,6 +254,31 @@ describe("AssistantModule Omnibox C3 & Conformité RGPD UE-Paris (#17)", () => {
       expect(sentBody).not.toContain("grace@example.com");
       expect(sentBody).not.toContain("+241062001122");
       expect(sentBody).not.toContain("super-secret-jwt");
+
+      // 3. RGPD : formats gabonais sans +/00 (241062001122) et avec slashs (06/20/01/12/2)
+      const bare241Res = await app.inject({
+        method: "POST",
+        url: "/assistant/query",
+        headers: { "content-type": "application/json" },
+        payload: JSON.stringify({
+          input: "contact 241062001122 robe",
+          receptionMode: "RELAY_POINT",
+        }),
+      });
+      expect(bare241Res.statusCode).toBe(200);
+      expect(String(fetchSpy.mock.calls[1]?.[1]?.body ?? "")).not.toContain("241062001122");
+
+      const slashPhoneRes = await app.inject({
+        method: "POST",
+        url: "/assistant/query",
+        headers: { "content-type": "application/json" },
+        payload: JSON.stringify({
+          input: "contact 06/20/01/12/2 robe",
+          receptionMode: "RELAY_POINT",
+        }),
+      });
+      expect(slashPhoneRes.statusCode).toBe(200);
+      expect(String(fetchSpy.mock.calls[2]?.[1]?.body ?? "")).not.toContain("06/20/01/12/2");
 
       const nlBody = JSON.parse(nlRes.payload) as {
         mode: string;

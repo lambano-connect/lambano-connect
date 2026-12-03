@@ -46,7 +46,11 @@ export function AuthForm({ nextPath, resetToken, initialError, initialErrorCode 
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(
-    initialError ?? (initialErrorCode ? mapWebAuthErrorMessage(initialErrorCode, null) : null),
+    initialError?.trim()
+      ? initialError
+      : initialErrorCode?.trim()
+        ? mapWebAuthErrorMessage(initialErrorCode, null)
+        : null,
   );
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 

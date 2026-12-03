@@ -23,6 +23,7 @@ import { InMemoryRateLimitStore, RATE_LIMIT_STORE_TOKEN } from "../auth/rate-lim
 import { DB_CONNECTION_TOKEN, DB_TOKEN } from "../db/database.module.js";
 import { InMemoryOrdersRepository } from "../orders/orders.repository.js";
 import { ORDERS_REPOSITORY_TOKEN } from "../orders/orders.types.js";
+import { resolveMcpAllowedOrigins } from "./mcp.config.js";
 import {
   McpAuditOrderAnomalyInputSchema,
   McpGetOrderTrackingInputSchema,
@@ -188,6 +189,22 @@ describe("Serveur @nestjs/mcp + RBAC + Parité schémas (#17)", () => {
     expect(McpAuditOrderAnomalyInputSchema.parse(auditPayload)).toEqual(
       AuditOrderAnomalyToolInputSchema.parse(auditPayload),
     );
+  });
+
+  it("résout proprement les origines MCP sans schéma (host:port) et les adresses IPv6 entre crochets", () => {
+    const origins = resolveMcpAllowedOrigins({
+      CORS_ORIGIN: "localhost:3000, [::1]:3000, app.lambano.ga:3000",
+      MCP_ALLOWED_ORIGINS: "https://admin.lambano.ga:8443/path",
+    } as NodeJS.ProcessEnv);
+
+    expect(origins).toEqual([
+      "localhost",
+      "127.0.0.1",
+      "[::1]",
+      "admin.lambano.ga",
+      "app.lambano.ga",
+    ]);
+    expect(origins).not.toContain("[");
   });
 
   it("expose les 5 outils readOnlyHint=true et applique AuthGuard / RolesGuard", async () => {

@@ -387,6 +387,17 @@ describe("@lambano/shared — observability contracts & zero-PII scrubber", () =
 
     const scrubbedGabon02 = scrubPiiText("Tel 02 12 34 56 Port-Gentil / 02123456");
     expect(scrubbedGabon02).toBe("Tel [REDACTED_PHONE] Port-Gentil / [REDACTED_PHONE]");
+
+    const scrubbedBare241 = scrubPiiText("contact 241062001122 robe 241 62 00 11 22");
+    expect(scrubbedBare241).toBe("contact [REDACTED_PHONE] robe [REDACTED_PHONE]");
+    expect(scrubbedBare241).not.toContain("241062001122");
+
+    const scrubbedSlashPhone = scrubPiiText("contact 06/20/01/12/2 robe 06%2F20%2F01%2F12%2F2");
+    expect(scrubbedSlashPhone).toBe("contact [REDACTED_PHONE] robe [REDACTED_PHONE]");
+    expect(scrubbedSlashPhone).not.toContain("06/20/01/12/2");
+
+    const safeText = scrubPiiText("Commande LAM-2026-0001 robe 380g budget 24100 FCFA 2026-12-03");
+    expect(safeText).toBe("Commande LAM-2026-0001 robe 380g budget 24100 FCFA 2026-12-03");
   });
 
   it("supprime server_name et nettoie stacktrace.frames dans exception et threads", () => {

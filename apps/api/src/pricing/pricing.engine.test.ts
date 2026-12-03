@@ -1,4 +1,5 @@
 import { eurCentsToFcfa, fcfaToEurCents } from "@lambano/shared";
+import { BadRequestException } from "@nestjs/common";
 import { describe, expect, it } from "vitest";
 import { resolvePricingConfig } from "./pricing.config.js";
 import { PricingEngine } from "./pricing.engine.js";
@@ -172,5 +173,94 @@ describe("PricingEngine configurable (#17 / A6)", () => {
     });
     expect(after.card.transportFeeEurCents).toBe(2500);
     expect(after.card.totalEurCents).toBe(before.card.totalEurCents + 700);
+  });
+
+  it("n'applique pas le seuil grande valeur STANDARD à un panier uniquement ELECTRICAL", async () => {
+    const config = resolvePricingConfig({});
+    const repo = new InMemoryPricingRepository(config);
+    repo.setRules([
+      {
+        id: "rule_std",
+        routeId: "route_fr_ga_solvia",
+        parcelCategory: "STANDARD",
+        forwarderCostPerKgEurCents: 1200,
+        clientPricePerKgEurCents: 1800,
+        minBillableWeightGrams: 1000,
+        weightStepGrams: 500,
+        highValueThresholdEurCents: 10000,
+        highValueSurchargeBp: 2000,
+      },
+      {
+        id: "rule_elec",
+        routeId: "route_fr_ga_solvia",
+        parcelCategory: "ELECTRICAL",
+        forwarderCostPerKgEurCents: 1500,
+        clientPricePerKgEurCents: 2200,
+        minBillableWeightGrams: 1000,
+        weightStepGrams: 500,
+        highValueThresholdEurCents: 30000,
+        highValueSurchargeBp: 500,
+      },
+    ]);
+    const engine = new PricingEngine(repo, config);
+
+    const quote = await engine.simulateQuote({
+      items: [
+        {
+          title: "Appareil photo",
+          unitPriceEurCents: 15000,
+          quantity: 1,
+          estimatedWeightGrams: 1000,
+          category: "ELECTRICAL",
+        },
+      ],
+      originCountry: "FR",
+      destinationCity: "LIBREVILLE",
+      receptionMode: "RELAY_POINT",
+    });
+
+    expect(quote.highValueSurchargeEurCents).toBe(0);
+    expect(quote.card.transportFeeEurCents).toBe(2200);
+  });
+
+  it("rejette un devis dont le montant total est nul avec BadRequestException (400)", async () => {
+    const config = resolvePricingConfig({
+      PRICING_HANDLING_FEE_FCFA: "0",
+      PRICING_DELIVERY_RELAY_POINT_FCFA: "0",
+    } as NodeJS.ProcessEnv);
+    const repo = new InMemoryPricingRepository(config);
+    repo.setRules([
+      {
+        id: "rule_zero",
+        routeId: "route_fr_ga_solvia",
+        parcelCategory: "STANDARD",
+        forwarderCostPerKgEurCents: 0,
+        clientPricePerKgEurCents: 0,
+        minBillableWeightGrams: 1000,
+        weightStepGrams: 500,
+        highValueThresholdEurCents: 20000,
+        highValueSurchargeBp: 1000,
+      },
+    ]);
+    const engine = new PricingEngine(repo, config);
+
+    await expect(
+      engine.simulateQuote({
+        items: [
+          {
+            title: "Échantillon gratuit",
+            unitPriceEurCents: 0,
+            quantity: 1,
+            estimatedWeightGrams: 500,
+            category: "STANDARD",
+          },
+        ],
+        originCountry: "FR",
+        destinationCity: "LIBREVILLE",
+        receptionMode: "RELAY_POINT",
+      }),
+    ).rejects.toThrowError(
+      new BadRequestException("Le montant total du devis doit être strictement positif."),
+    );
   });
 });

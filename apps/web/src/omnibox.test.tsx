@@ -107,7 +107,7 @@ describe("@lambano/web — Omnibox C3 & Generative UI (#17)", () => {
 
     const res = await queryOmniboxAssistant(
       { query: "robe midi", marketplace: "SHEIN", receptionMode: "RELAY_POINT" },
-      { fetchImpl: fetchSpy, baseUrl: "http://localhost:4000" },
+      { fetchImpl: fetchSpy, baseUrl: "http://127.0.0.1:4123" },
     );
 
     expect(res.mode).toBe("manual_fallback");
@@ -115,6 +115,49 @@ describe("@lambano/web — Omnibox C3 & Generative UI (#17)", () => {
     expect(res.manualFallbackRecommended).toBe(true);
     expect(res.cards).toHaveLength(1);
     expect(res.cards[0]?.cardType).toBe("product_card");
+    expect(
+      fetchSpy.mock.calls.every(([url]) => String(url).startsWith("http://127.0.0.1:4123/")),
+    ).toBe(true);
+
+    const urlFallbackSpy = vi.fn<typeof fetch>(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/assistant/query")) {
+        return new Response("Service Unavailable", { status: 503 });
+      }
+      return new Response(JSON.stringify(SAMPLE_PRODUCT), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+
+    const urlFallbackRes = await queryOmniboxAssistant(
+      { query: "https://fr.shein.com/robe-midi-plissee-soiree-p-10001.html" },
+      { fetchImpl: urlFallbackSpy, baseUrl: "http://127.0.0.1:4123" },
+    );
+    expect(urlFallbackRes.mode).toBe("url_direct");
+    expect(
+      urlFallbackSpy.mock.calls.every(([url]) => String(url).startsWith("http://127.0.0.1:4123/")),
+    ).toBe(true);
+
+    const emptyQuerySpy = vi.fn<typeof fetch>(async () => {
+      return new Response(
+        JSON.stringify({
+          marketplace: "SHEIN",
+          category: "all",
+          items: [SAMPLE_PRODUCT],
+          nextCursor: null,
+          hasMore: false,
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    });
+    await queryOmniboxAssistant(
+      { query: "   ", marketplace: "SHEIN" },
+      { fetchImpl: emptyQuerySpy, baseUrl: "http://127.0.0.1:4123" },
+    );
+    expect(
+      emptyQuerySpy.mock.calls.every(([url]) => String(url).startsWith("http://127.0.0.1:4123/")),
+    ).toBe(true);
   });
 
   it("rend les 4 cartes Generative UI et C3Omnibox avec FCFA primaire, EUR secondaire et cibles >= 44px", () => {

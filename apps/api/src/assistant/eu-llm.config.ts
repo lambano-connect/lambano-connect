@@ -56,12 +56,22 @@ export function resolveEuLlmConfig(env: NodeJS.ProcessEnv = process.env): EuLlmC
     } catch {
       throw new EuLlmConfigurationError("MISTRAL_BASE_URL invalide.");
     }
-    if (parsedUrl.protocol !== "https:" || parsedUrl.hostname.toLowerCase() !== "api.mistral.ai") {
+    const normalizedPathname = parsedUrl.pathname.replace(/\/+$/, "");
+    if (
+      parsedUrl.protocol !== "https:" ||
+      parsedUrl.hostname.toLowerCase() !== "api.mistral.ai" ||
+      parsedUrl.port !== "" ||
+      parsedUrl.username !== "" ||
+      parsedUrl.password !== "" ||
+      parsedUrl.search !== "" ||
+      parsedUrl.hash !== "" ||
+      normalizedPathname !== "/v1"
+    ) {
       throw new EuLlmConfigurationError(
         "Résidence RGPD UE-Paris requise : MISTRAL_BASE_URL doit cibler https://api.mistral.ai/v1.",
       );
     }
-    const cleanBase = baseUrlRaw.replace(/\/+$/, "");
+    const cleanBase = `${parsedUrl.origin}${normalizedPathname}`;
     const apiKey = env.MISTRAL_API_KEY?.trim() || null;
     const model = env.AI_LLM_MODEL?.trim() || "mistral-small-latest";
     return {
