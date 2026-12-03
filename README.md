@@ -56,7 +56,21 @@ cp apps/web/.env.example apps/web/.env
 cp apps/mobile/.env.example apps/mobile/.env
 ```
 
-> **Note (`apps/api`) :** `apps/api` n'utilise pas `dotenv` en dépendance runtime. Avant de lancer l'API ou `pnpm dev`, exporter les variables dans le shell (`set -a && source apps/api/.env && set +a`) ou passer `--env-file=apps/api/.env` à Node.js (`>= 22`).
+> **Note (`apps/api`) :** NestJS charge automatiquement `apps/api/.env` via `@nestjs/config` lorsque l'API est lancée depuis le workspace (et utilise le `.env` racine en repli). Les commandes Drizzle restent à lancer avec les variables d'environnement exportées.
+
+### MCP pour les outils de développement
+
+Le fichier `.mcp.json` à la racine configure les serveurs MCP partagés du projet, notamment
+Next.js DevTools et Playwright. Claude Code et Copilot dans VS Code peuvent lire ce fichier
+de workspace ; dans VS Code, activez `chat.mcp.workspaceRootConfig.enabled` si l'option
+workspace `.mcp.json` n'est pas proposée dans les personnalisations MCP.
+
+Les serveurs démarrent avec `npx` au premier usage. Il faut Node.js et `npx` disponibles.
+Next.js DevTools nécessite le serveur de développement Next.js lancé ; Playwright démarre
+son navigateur en mode headless. Pour vérifier leur connexion, redémarrez ou rechargez la
+configuration MCP dans votre client et demandez à l'agent de lister les routes Next ou
+d'ouvrir une page locale avec Playwright. La configuration ne partage aucun identifiant
+personnel ni état de navigateur.
 
 ### 4. Démarrer PostgreSQL & Redis en local
 
@@ -81,7 +95,6 @@ pnpm db:migrate
 
 ```bash
 pnpm --filter @lambano/shared build
-set -a && source apps/api/.env && set +a
 pnpm dev
 ```
 
@@ -89,7 +102,6 @@ pnpm dev
 
 ```bash
 # Terminal 1 : API NestJS (http://localhost:4000/health)
-set -a && source apps/api/.env && set +a
 pnpm --filter @lambano/api dev
 
 # Terminal 2 : Web Next.js (http://localhost:3000)

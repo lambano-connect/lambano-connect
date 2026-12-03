@@ -20,6 +20,7 @@
     "@lambano/shared": "workspace:*",
     "@modelcontextprotocol/server": "^2.4.0",
     "@nestjs/common": "^12.5.0",
+    "@nestjs/config": "^12.1.1",
     "@nestjs/core": "^12.5.0",
     "@nestjs/mcp": "^0.0.5",
     "@nestjs/platform-node": "^12.5.0",

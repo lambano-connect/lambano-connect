@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
 import { proxyAuthRequest } from "@/lib/auth-proxy";
 import { getSessionFromCookieHeader, hasSessionCookie } from "@/lib/server-auth";
-import { handleAdminMiddleware } from "@/middleware";
+import { handleAdminMiddleware } from "@/proxy";
 
 describe("server-auth & middleware /admin/* (AC 7)", () => {
   it("détecte les cookies Better-Auth HTTP et HTTPS", () => {

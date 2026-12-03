@@ -10,7 +10,7 @@ To deliver this mission reliably and at scale, the Lambano Connect codebase is a
 lambano-connect/
 ├── apps/
 │   ├── api/          # Backend modular monolith (NestJS v12.5, NodeAdapter, Drizzle ORM)
-│   ├── web/          # Customer web app & admin portal (Next.js 15.5 App Router, Tailwind v4)
+│   ├── web/          # Customer web app & admin portal (Next.js 16.5 App Router, Tailwind v4)
 │   └── mobile/       # Cross-platform mobile app (Expo SDK 58, React Native 0.88, NativeWind v4)
 ├── packages/
 │   └── shared/       # Core domain contracts, money math, Zod schemas, 10-state machine, MCP contracts
@@ -32,7 +32,7 @@ lambano-connect/
    }
    ```
 
-   This strict pinning prevents React version drift between Next.js 15.5 and Expo SDK 58 / React Native 0.88.
+   This strict pinning prevents React version drift between Next.js 16.5 and Expo SDK 58 / React Native 0.88.
 
 2. **Turborepo Pipeline Configuration (`turbo.json`)**:
    Turborepo orchestrates build, lint, typecheck, and test tasks across all workspaces with optimal caching and topological dependency resolution:
@@ -135,7 +135,7 @@ Authentication is implemented via **Better-Auth v1.7.22** coupled with the Drizz
 
 ### 2.2 Web Application (`apps/web`)
 
-The web client `@lambano/web` is developed with **Next.js 15.5.29** utilizing the modern App Router architecture on **React 19.3.1**.
+The web client `@lambano/web` is developed with **Next.js 16.5.0** utilizing the modern App Router architecture on **React 19.3.1**.
 
 1. **Styling & Primitive System**:
    - Built on **Tailwind CSS v4** (`@tailwindcss/postcss`), delivering lightning-fast CSS builds without legacy PostCSS overhead.
@@ -625,7 +625,7 @@ In addition to the 6 domain-specific Lambano Connect skills, 20 official framewo
 | Skill Directory                       | Source Package (`skills.sh`)   | Target Stack / Responsibility                                                                                                        |
 | :------------------------------------ | :----------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
 | `turborepo`                           | `vercel/turborepo`             | Official Turborepo task pipeline, caching, filtering, and monorepo troubleshooting                                                   |
-| `vercel-react-best-practices`         | `vercel-labs/agent-skills`     | Official React 19 and Next.js 15 App Router performance and SSR optimization guidelines                                              |
+| `vercel-react-best-practices`         | `vercel-labs/agent-skills`     | Official React 19 and Next.js 16 App Router performance and SSR optimization guidelines                                              |
 | `vercel-composition-patterns`         | `vercel-labs/agent-skills`     | Scalable React 19 component composition, compound components, and reusable API patterns                                              |
 | `vercel-react-native-skills`          | `vercel-labs/agent-skills`     | React Native 0.88 and Expo performance, list virtualization, and native platform patterns                                            |
 | `next-bundle-optimizer`               | `vercel/next.js`               | Official Next.js client bundle size and initial-load route optimization (critical for 3G networks)                                   |
