@@ -8,7 +8,7 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
-import { type AuthenticatedRequest, IS_PUBLIC_KEY, ROLES_KEY } from "./decorators.js";
+import { extractRequestFromContext, IS_PUBLIC_KEY, ROLES_KEY } from "./decorators.js";
 
 @Injectable()
 export class RolesGuard implements CanActivate {
@@ -34,8 +34,8 @@ export class RolesGuard implements CanActivate {
       return true;
     }
 
-    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
-    if (!request.authUser) {
+    const request = extractRequestFromContext(context);
+    if (!request?.authUser) {
       throw new UnauthorizedException("Authentification requise.");
     }
 

@@ -1,0 +1,167 @@
+import { type AiUiCardPayload, RECEPTION_MODE_LABELS } from "@lambano/shared";
+import { AlertTriangle, Calculator, PackageCheck } from "lucide-react";
+import Link from "next/link";
+import { ProductCard } from "@/components/catalog/product-card";
+import { Button } from "@/components/ui/button";
+import { QuoteLine } from "@/components/ui/quote-line";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { StatusTimeline } from "@/components/ui/status-timeline";
+
+export interface AiUiCardsProps {
+  cards: AiUiCardPayload[];
+}
+
+export function AiUiCards({ cards }: AiUiCardsProps) {
+  if (cards.length === 0) {
+    return null;
+  }
+
+  const productCards = cards.filter(
+    (card): card is Extract<AiUiCardPayload, { cardType: "product_card" }> =>
+      card.cardType === "product_card",
+  );
+  const nonProductCards = cards.filter((card) => card.cardType !== "product_card");
+
+  return (
+    <div className="space-y-6">
+      {nonProductCards.map((card, index) => {
+        if (card.cardType === "provisional_quote_card") {
+          return (
+            <section
+              key={`quote-${index}`}
+              aria-label="Pré-devis provisoire Lambano"
+              className="rounded-2xl border border-[#E4E4E7] bg-white p-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-pink-50 text-[#A00F48]"
+                  >
+                    <Calculator className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <h2 className="text-base font-bold text-[#09090B]">
+                      Pré-devis provisoire tout compris
+                    </h2>
+                    <p className="text-xs text-[#52525B]">
+                      Calculé par le moteur tarifaire Lambano ·{" "}
+                      {RECEPTION_MODE_LABELS[card.receptionMode]}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-4">
+                <QuoteLine
+                  label="Article(s) marchand(s)"
+                  amountEurCents={card.merchandiseTotalEurCents}
+                />
+                <QuoteLine
+                  label="Commission d'achat Lambano"
+                  amountEurCents={card.serviceCommissionEurCents}
+                />
+                <QuoteLine
+                  label="Transport France → Gabon"
+                  amountEurCents={card.transportFeeEurCents}
+                />
+                <QuoteLine
+                  label="Emballage & traitement"
+                  amountEurCents={card.handlingFeeEurCents}
+                />
+                <QuoteLine
+                  label={`Livraison (${RECEPTION_MODE_LABELS[card.receptionMode]})`}
+                  amountEurCents={card.deliveryFeeEurCents}
+                />
+                <QuoteLine
+                  label="Total estimé"
+                  amountEurCents={card.totalEurCents}
+                  amountFcfa={card.totalFcfa}
+                  highlight
+                />
+              </div>
+
+              <p className="mt-3 text-xs text-[#52525B]">
+                {card.disclaimerFr} Le transport est aux risques et périls du client.
+              </p>
+
+              <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
+                <Button asChild className="sm:flex-1">
+                  <Link href="/connexion?next=/panier">Valider et commander</Link>
+                </Button>
+                <Button variant="outline" asChild className="sm:flex-1">
+                  <Link href="/panier">Voir ton panier</Link>
+                </Button>
+              </div>
+            </section>
+          );
+        }
+
+        if (card.cardType === "order_tracking_card") {
+          return (
+            <section
+              key={`tracking-${card.orderNumber}-${index}`}
+              aria-label={`Suivi commande ${card.orderNumber}`}
+              className="space-y-4 rounded-2xl border border-[#E4E4E7] bg-white p-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <PackageCheck className="h-5 w-5 text-[#A00F48]" aria-hidden="true" />
+                  <div>
+                    <h2 className="text-base font-bold text-[#09090B]">{card.orderNumber}</h2>
+                    <p className="text-xs text-[#52525B]">Étape {card.stepIndex} / 10</p>
+                  </div>
+                </div>
+                <StatusBadge status={card.currentStatus} />
+              </div>
+
+              <StatusTimeline currentStatus={card.currentStatus} />
+            </section>
+          );
+        }
+
+        if (card.cardType === "weight_anomaly_alert_card") {
+          return (
+            <section
+              key={`anomaly-${card.orderNumber}-${index}`}
+              role="status"
+              aria-label={`Alerte poids ${card.orderNumber}`}
+              className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-amber-950"
+            >
+              <div className="flex items-start gap-3">
+                <AlertTriangle
+                  className="mt-0.5 h-5 w-5 shrink-0 text-amber-800"
+                  aria-hidden="true"
+                />
+                <div className="space-y-1.5">
+                  <h2 className="text-sm font-bold">Contrôle de poids · {card.orderNumber}</h2>
+                  <p className="text-xs font-medium">
+                    Poids déclaré : {card.declaredWeightGrams} g · Plage attendue :{" "}
+                    {card.expectedMinWeightGrams}–{card.expectedMaxWeightGrams} g
+                  </p>
+                  <p className="text-sm">{card.recommendationFr}</p>
+                </div>
+              </div>
+            </section>
+          );
+        }
+
+        return null;
+      })}
+
+      {productCards.length > 0 ? (
+        <div className="space-y-3">
+          <p className="text-sm font-medium text-[#52525B]">
+            {productCards.length} article{productCards.length > 1 ? "s" : ""} trouvé
+            {productCards.length > 1 ? "s" : ""}
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {productCards.map((card) => (
+              <ProductCard key={card.product.id} product={card.product} />
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

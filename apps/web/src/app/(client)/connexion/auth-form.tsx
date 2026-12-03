@@ -5,6 +5,7 @@ import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  mapWebAuthErrorMessage,
   requestPasswordReset,
   resetPassword,
   signInWithIdentifier,
@@ -24,9 +25,10 @@ export interface AuthFormProps {
   nextPath?: string;
   resetToken?: string;
   initialError?: string;
+  initialErrorCode?: string;
 }
 
-export function AuthForm({ nextPath, resetToken, initialError }: AuthFormProps) {
+export function AuthForm({ nextPath, resetToken, initialError, initialErrorCode }: AuthFormProps) {
   const router = useRouter();
   const safeNext = resolveSafeNextPath(nextPath);
   const trimmedResetToken = resetToken?.trim() || "";
@@ -43,7 +45,9 @@ export function AuthForm({ nextPath, resetToken, initialError }: AuthFormProps) 
   const [cgvAccepted, setCgvAccepted] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(initialError ?? null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(
+    initialError ?? (initialErrorCode ? mapWebAuthErrorMessage(initialErrorCode, null) : null),
+  );
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   function switchMode(nextMode: AuthMode) {
@@ -71,7 +75,9 @@ export function AuthForm({ nextPath, resetToken, initialError }: AuthFormProps) 
     setSubmitting(false);
 
     if (!result.ok) {
-      setErrorMessage(result.error ?? "Identifiant ou mot de passe incorrect.");
+      setErrorMessage(
+        mapWebAuthErrorMessage(result.code, result.error, "Identifiant ou mot de passe incorrect."),
+      );
       return;
     }
 
@@ -127,7 +133,13 @@ export function AuthForm({ nextPath, resetToken, initialError }: AuthFormProps) 
     setSubmitting(false);
 
     if (!result.ok) {
-      setErrorMessage(result.error ?? "Impossible de créer ton compte pour le moment.");
+      setErrorMessage(
+        mapWebAuthErrorMessage(
+          result.code,
+          result.error,
+          "Impossible de créer ton compte pour le moment.",
+        ),
+      );
       return;
     }
 
@@ -161,7 +173,13 @@ export function AuthForm({ nextPath, resetToken, initialError }: AuthFormProps) 
     setSubmitting(false);
 
     if (!result.ok) {
-      setErrorMessage(result.error ?? "Impossible d'envoyer la demande pour le moment.");
+      setErrorMessage(
+        mapWebAuthErrorMessage(
+          result.code,
+          result.error,
+          "Impossible d'envoyer la demande pour le moment.",
+        ),
+      );
       return;
     }
 
@@ -194,8 +212,11 @@ export function AuthForm({ nextPath, resetToken, initialError }: AuthFormProps) 
 
     if (!result.ok) {
       setErrorMessage(
-        result.error ??
+        mapWebAuthErrorMessage(
+          result.code,
+          result.error,
           "Ce lien de réinitialisation est invalide ou expiré. Demande un nouveau lien.",
+        ),
       );
       return;
     }
