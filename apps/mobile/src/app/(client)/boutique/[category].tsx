@@ -34,13 +34,13 @@ export default function BoutiqueCategoryScreen() {
       : "ALL";
 
   const [selectedMarketplace, setSelectedMarketplace] = useState<string>(initialMarketplace);
-  const [cursor, setCursor] = useState<string | null>(null);
+  const [paginationCursor, setPaginationCursor] = useState<string | null | undefined>(undefined);
   const [extraItems, setExtraItems] = useState<CatalogProduct[]>([]);
   const [loadingMore, setLoadingMore] = useState(false);
 
   useEffect(() => {
     setSelectedMarketplace(initialMarketplace);
-    setCursor(null);
+    setPaginationCursor(undefined);
     setExtraItems([]);
   }, [categorySlug, initialMarketplace]);
 
@@ -51,25 +51,35 @@ export default function BoutiqueCategoryScreen() {
 
   const baseItems = categoryQuery.data?.items ?? [];
   const allItems = [...baseItems, ...extraItems];
-  const nextCursor = cursor ?? categoryQuery.data?.nextCursor ?? null;
-  const hasMore = cursor !== null ? Boolean(nextCursor) : Boolean(categoryQuery.data?.hasMore);
+  const nextCursor =
+    paginationCursor !== undefined ? paginationCursor : (categoryQuery.data?.nextCursor ?? null);
+  const hasMore =
+    paginationCursor !== undefined
+      ? Boolean(paginationCursor)
+      : Boolean(categoryQuery.data?.hasMore);
 
   async function handleLoadMore() {
     if (!nextCursor || loadingMore) {
       return;
     }
     setLoadingMore(true);
-    const next = await fetchCategoryAcrossMarketplaces(
-      categorySlug,
-      selectedMarketplace,
-      nextCursor,
-    );
-    setLoadingMore(false);
-    if (next.items.length > 0) {
-      setExtraItems((prev) => [...prev, ...next.items]);
-      setCursor(next.nextCursor);
-    } else {
-      setCursor(null);
+    try {
+      const next = await fetchCategoryAcrossMarketplaces(
+        categorySlug,
+        selectedMarketplace,
+        nextCursor,
+      );
+      if (next.error) {
+        return;
+      }
+      if (next.items.length > 0) {
+        setExtraItems((prev) => [...prev, ...next.items]);
+        setPaginationCursor(next.hasMore ? next.nextCursor : null);
+      } else {
+        setPaginationCursor(null);
+      }
+    } finally {
+      setLoadingMore(false);
     }
   }
 
@@ -107,7 +117,7 @@ export default function BoutiqueCategoryScreen() {
                   accessibilityState={{ selected: active }}
                   onPress={() => {
                     setSelectedMarketplace(entry.id);
-                    setCursor(null);
+                    setPaginationCursor(undefined);
                     setExtraItems([]);
                   }}
                   className={cn(

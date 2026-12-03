@@ -2,7 +2,7 @@ import { type AnyOrderStatus, ORDER_STATUS_META } from "@lambano/shared";
 import { Text, View } from "react-native";
 import { cn } from "@/lib/utils";
 
-function getStatusColors(status: AnyOrderStatus): { bg: string; text: string } {
+function getStatusColors(status: AnyOrderStatus | string): { bg: string; text: string } {
   if (status === "DELIVERED" || status === "AVAILABLE" || status === "ORDER_CONFIRMED") {
     return { bg: "bg-[#ECFDF5] border-[#A7F3D0]", text: "text-[#065F46]" };
   }
@@ -20,12 +20,13 @@ export function StatusBadge({
   internal = false,
   className,
 }: {
-  status: AnyOrderStatus;
+  status: AnyOrderStatus | string;
   internal?: boolean;
   className?: string;
 }) {
-  const meta = ORDER_STATUS_META[status];
-  const label = internal ? meta.internalLabel : meta.clientLabel;
+  const hasMeta = typeof status === "string" && Object.hasOwn(ORDER_STATUS_META, status);
+  const meta = hasMeta ? ORDER_STATUS_META[status as AnyOrderStatus] : null;
+  const label = meta ? (internal ? meta.internalLabel : meta.clientLabel) : "Statut inconnu";
   const palette = getStatusColors(status);
 
   return (

@@ -11,7 +11,7 @@ export const buttonVariants = cva(
       variant: {
         default: "bg-[#A00F48] active:bg-[#7D0B37]",
         secondary: "bg-[#09090B] active:bg-zinc-800",
-        accent: "bg-[#F2186E] active:bg-[#A00F48]",
+        accent: "bg-[#F2186E] text-[#09090B] active:bg-[#A00F48]",
         outline: "border border-zinc-300 bg-white active:bg-zinc-100",
         ghost: "bg-transparent active:bg-zinc-100",
       },

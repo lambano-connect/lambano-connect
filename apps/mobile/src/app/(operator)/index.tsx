@@ -28,6 +28,7 @@ export default function OperatorHomeScreen() {
   const [searchQuery, setSearchQuery] = useState("");
   const [filter, setFilter] = useState<OperatorFilter>("ALL");
   const [selectedActionNotice, setSelectedActionNotice] = useState<string | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
 
   const parcelsQuery = useQuery({
     queryKey: ["operator", "parcels", user?.role ?? "operator"],
@@ -69,8 +70,16 @@ export default function OperatorHomeScreen() {
   const allowedActions = parcelsQuery.data?.allowedActions ?? [];
 
   async function handleSignOut() {
-    await signOut();
-    router.replace("/connexion");
+    if (signingOut) {
+      return;
+    }
+    setSigningOut(true);
+    try {
+      await signOut({ redirectTo: "/connexion" });
+      router.replace("/connexion");
+    } finally {
+      setSigningOut(false);
+    }
   }
 
   return (
@@ -99,12 +108,15 @@ export default function OperatorHomeScreen() {
 
           <Button
             variant="outline"
+            disabled={signingOut}
             onPress={() => {
               void handleSignOut();
             }}
             accessibilityLabel="Se déconnecter de l'espace opérateur"
           >
-            <Text className="text-xs font-semibold text-[#09090B]">Se déconnecter</Text>
+            <Text className="text-xs font-semibold text-[#09090B]">
+              {signingOut ? "Déconnexion..." : "Se déconnecter"}
+            </Text>
           </Button>
         </View>
 

@@ -11,10 +11,18 @@ import { AuthSessionProvider, useAuthSession } from "@/lib/auth-context";
 import { createMobileQueryClient, setupAppStateFocusListener } from "@/lib/query-client";
 import { isOperatorRole, isRouteAllowedForRole, resolveLandingRoute } from "@/lib/role-routing";
 
-function RootNavigationGate() {
+export function RootNavigationGate() {
   const router = useRouter();
   const segments = useSegments();
-  const { status, user, error, refreshSession, continueAsGuest } = useAuthSession();
+  const {
+    status,
+    user,
+    error,
+    pendingSignOutRedirect,
+    clearPendingSignOutRedirect,
+    refreshSession,
+    continueAsGuest,
+  } = useAuthSession();
 
   useEffect(() => {
     return setupAppStateFocusListener();
@@ -29,16 +37,29 @@ function RootNavigationGate() {
     const rootSegment = currentSegments[0];
 
     if (isOperatorRole(user?.role)) {
+      clearPendingSignOutRedirect();
       if (rootSegment !== "(operator)") {
         router.replace("/(operator)");
       }
       return;
     }
 
+    if (rootSegment === "connexion") {
+      clearPendingSignOutRedirect();
+      return;
+    }
+
+    if (pendingSignOutRedirect) {
+      if (rootSegment === "(operator)") {
+        return;
+      }
+      clearPendingSignOutRedirect();
+    }
+
     if (rootSegment && !isRouteAllowedForRole(user?.role, currentSegments)) {
       router.replace(resolveLandingRoute(user?.role));
     }
-  }, [router, segments, status, user?.role]);
+  }, [clearPendingSignOutRedirect, pendingSignOutRedirect, router, segments, status, user?.role]);
 
   if (status === "loading") {
     return (

@@ -165,6 +165,10 @@ describe("auth-client", () => {
     expect(mapAuthErrorMessage("CGV_REQUIRED")).toContain("Tu dois accepter");
     expect(mapAuthErrorMessage("TOO_MANY_REQUESTS")).toContain("Patiente");
     expect(mapAuthErrorMessage("INVALID_PHONE_NUMBER")).toContain("numéro de téléphone");
+    expect(mapAuthErrorMessage("INVALID_EMAIL")).toBe("Indique une adresse e-mail valide.");
+    expect(mapAuthErrorMessage("PASSWORD_TOO_LONG")).toContain("Ton mot de passe");
+    expect(mapAuthErrorMessage("FAILED_TO_CREATE_USER")).toContain("ton compte");
+    expect(mapAuthErrorMessage("FAILED_TO_CREATE_SESSION")).toContain("ta session");
 
     const fetchReset = vi.fn(
       async () => new Response(JSON.stringify({ status: true }), { status: 200 }),
@@ -174,5 +178,42 @@ describe("auth-client", () => {
       { fetchImpl: fetchReset, baseUrl: "https://api.lambano.test" },
     );
     expect(resetRes.ok).toBe(true);
+  });
+
+  it("préserve le jeton SecureStore sur 200 OK non-JSON (portail captif HTML) mais le supprime sur JSON null", async () => {
+    const { adapter, map } = createMemoryStorage();
+    await adapter.setItem(AUTH_TOKEN_STORAGE_KEY, "valid_user_token");
+
+    const fetchCaptivePortal = vi.fn(
+      async () =>
+        new Response("<html><body>Captive Portal Login</body></html>", {
+          status: 200,
+          headers: { "content-type": "text/html" },
+        }),
+    ) as unknown as typeof fetch;
+
+    const portalResult = await fetchCurrentSession({
+      fetchImpl: fetchCaptivePortal,
+      storage: adapter,
+      baseUrl: "https://api.lambano.test",
+    });
+    expect(portalResult.status).toBe("error");
+    expect(map.get(AUTH_TOKEN_STORAGE_KEY)).toBe("valid_user_token");
+
+    const fetchNullJson = vi.fn(
+      async () =>
+        new Response("null", {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+    ) as unknown as typeof fetch;
+
+    const nullResult = await fetchCurrentSession({
+      fetchImpl: fetchNullJson,
+      storage: adapter,
+      baseUrl: "https://api.lambano.test",
+    });
+    expect(nullResult.status).toBe("unauthenticated");
+    expect(map.has(AUTH_TOKEN_STORAGE_KEY)).toBe(false);
   });
 });

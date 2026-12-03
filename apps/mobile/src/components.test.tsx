@@ -3,6 +3,7 @@ import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Linking } from "react-native";
 import { describe, expect, it, vi } from "vitest";
+import appConfig from "../app.json";
 import BoutiqueScreen from "./app/(client)/(tabs)/boutique";
 import CommandesScreen from "./app/(client)/(tabs)/commandes";
 import ClientHomeScreen from "./app/(client)/(tabs)/index";
@@ -10,7 +11,7 @@ import NotificationsScreen from "./app/(client)/(tabs)/notifications";
 import ProfilScreen from "./app/(client)/(tabs)/profil";
 import OperatorHomeScreen from "./app/(operator)/index";
 import ConnexionScreen from "./app/connexion";
-import { Button } from "./components/ui/button";
+import { Button, buttonVariants } from "./components/ui/button";
 import { Input } from "./components/ui/input";
 import {
   EmptyState,
@@ -18,8 +19,9 @@ import {
   LoadingState,
   SlowConnectionBanner,
 } from "./components/ui/screen-state";
+import { StatusBadge } from "./components/ui/status-badge";
 import { openWhatsAppSupport, WhatsAppButton } from "./components/ui/whatsapp-button";
-import { AuthSessionProvider } from "./lib/auth-context";
+import { AUTH_SESSION_QUERY_KEY, AuthSessionProvider } from "./lib/auth-context";
 import { createMobileQueryClient } from "./lib/query-client";
 
 function renderWithProviders(node: React.ReactElement): string {
@@ -112,5 +114,68 @@ describe("Composants UI et écrans Expo Lambano", () => {
     expect(o1Html).toContain("Se déconnecter");
     expect(o1Html).not.toContain("Marketplaces partenaires");
     expect(o1Html).not.toContain("Notifications");
+  });
+
+  it("protège StatusBadge contre les statuts inconnus sans TypeError", () => {
+    const unknownHtml = renderToStaticMarkup(<StatusBadge status="FUTURE_UNKNOWN_STATUS" />);
+    expect(unknownHtml).toContain("Statut inconnu");
+
+    const protoHtml = renderToStaticMarkup(<StatusBadge status="toString" />);
+    expect(protoHtml).toContain("Statut inconnu");
+  });
+
+  it("affiche une invite de reconnexion en tutoiement lorsque C8 ou C14 reçoit un 401/403 (unauthenticated: true)", () => {
+    const queryClient = createMobileQueryClient();
+    queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, {
+      token: "expired_tok",
+      user: {
+        id: "usr_1",
+        name: "Grace Mba",
+        email: "grace@lambano.test",
+        phone: "+241062001122",
+        role: "client",
+      },
+    });
+    queryClient.setQueryData(["orders", "list", "usr_1"], {
+      orders: [],
+      endpointPending: false,
+      unauthenticated: true,
+    });
+    queryClient.setQueryData(["notifications", "list", "usr_1"], {
+      notifications: [],
+      endpointPending: false,
+      unauthenticated: true,
+    });
+
+    const commandesHtml = renderToStaticMarkup(
+      <QueryClientProvider client={queryClient}>
+        <AuthSessionProvider>
+          <CommandesScreen />
+        </AuthSessionProvider>
+      </QueryClientProvider>,
+    );
+    expect(commandesHtml).toContain("Ta session a expiré");
+    expect(commandesHtml).toContain("Reconnecte-toi pour voir tes commandes");
+    expect(commandesHtml).toContain("Te reconnecter");
+    expect(commandesHtml).not.toContain("pas encore de commande active");
+
+    const notificationsHtml = renderToStaticMarkup(
+      <QueryClientProvider client={queryClient}>
+        <AuthSessionProvider>
+          <NotificationsScreen />
+        </AuthSessionProvider>
+      </QueryClientProvider>,
+    );
+    expect(notificationsHtml).toContain("Ta session a expiré");
+    expect(notificationsHtml).toContain("Reconnecte-toi pour voir tes notifications");
+    expect(notificationsHtml).toContain("Te reconnecter");
+    expect(notificationsHtml).not.toContain("Aucune notification pour le moment");
+  });
+
+  it("utilise text-[#09090B] sur le bouton accent (contraste AA) et déclare whatsapp dans app.json iOS", () => {
+    const accentClasses = buttonVariants({ variant: "accent" });
+    expect(accentClasses).toContain("text-[#09090B]");
+    expect(accentClasses).not.toContain("text-white");
+    expect(appConfig.expo.ios.infoPlist.LSApplicationQueriesSchemes).toContain("whatsapp");
   });
 });

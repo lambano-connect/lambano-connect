@@ -63,7 +63,12 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   PHONE_ALREADY_EXISTS: "Un compte existe déjà avec ce numéro de téléphone.",
   USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Un compte existe déjà avec cette adresse e-mail.",
   EMAIL_ALREADY_EXISTS: "Un compte existe déjà avec cette adresse e-mail.",
+  INVALID_EMAIL: "Indique une adresse e-mail valide.",
   PASSWORD_TOO_SHORT: "Choisis un mot de passe d'au moins 8 caractères.",
+  PASSWORD_TOO_LONG: "Ton mot de passe est trop long. Choisis un mot de passe plus court.",
+  FAILED_TO_CREATE_USER: "Impossible de créer ton compte pour le moment. Réessaie dans un instant.",
+  FAILED_TO_CREATE_SESSION:
+    "Impossible d'ouvrir ta session pour le moment. Réessaie de te connecter.",
   TOO_MANY_REQUESTS:
     "Trop de tentatives de connexion. Patiente quelques instants avant de réessayer.",
   INVALID_TOKEN: "Ce lien ou jeton de session est invalide. Reconnecte-toi.",
@@ -319,7 +324,7 @@ export async function fetchCurrentSession(
   }
 
   try {
-    const { response } = await apiFetchRaw("/api/auth/get-session", {
+    const { response, parsedJson, isValidJson } = await apiFetchRaw("/api/auth/get-session", {
       method: "GET",
       token,
       includeAuth: false,
@@ -345,10 +350,25 @@ export async function fetchCurrentSession(
       };
     }
 
-    const payload = await parseJsonSafely<RawAuthPayload>(response);
-    const user = parseAuthUser(payload?.user);
+    if (!isValidJson) {
+      // Corps non-JSON sur 200 OK (ex. portail captif HTML Wi-Fi/3G) :
+      // préserve impérativement le jeton SecureStore.
+      return {
+        status: "error",
+        session: null,
+        error: "Réponse serveur invalide (possible portail captif). Réessaie dans un instant.",
+      };
+    }
 
-    if (!payload?.session || !user) {
+    if (parsedJson === null || typeof parsedJson !== "object" || Array.isArray(parsedJson)) {
+      await clearStoredAuthToken(deps.storage);
+      return { status: "unauthenticated", session: null, error: null };
+    }
+
+    const payload = parsedJson as RawAuthPayload;
+    const user = parseAuthUser(payload.user);
+
+    if (!payload.session || !user) {
       await clearStoredAuthToken(deps.storage);
       return { status: "unauthenticated", session: null, error: null };
     }

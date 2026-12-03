@@ -413,11 +413,16 @@ export async function parseCatalogUrl(
 ): Promise<CatalogProductFetchResult> {
   const validated = ParseCatalogUrlRequestSchema.safeParse({ url: productUrl });
   if (!validated.success) {
+    const rawMessage = validated.error.issues[0]?.message;
+    const errorMessage =
+      !rawMessage || rawMessage === "Veuillez fournir une URL produit valide."
+        ? "Indique une URL produit valide."
+        : rawMessage;
     return {
       product: null,
       notFound: false,
       apiReachable: true,
-      error: validated.error.issues[0]?.message ?? "Veuillez fournir une URL produit valide.",
+      error: errorMessage,
     };
   }
 

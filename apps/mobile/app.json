@@ -11,7 +11,8 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.lambano.connect",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "LSApplicationQueriesSchemes": ["whatsapp"]
       }
     },
     "android": {
