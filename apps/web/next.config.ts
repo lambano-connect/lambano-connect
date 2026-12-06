@@ -5,7 +5,9 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@lambano/shared"],
 };
 
-const sentryEnabled = process.env.SENTRY_ENABLED?.trim().toLowerCase() === "true";
+const sentryEnabled = ["true", "1", "on"].includes(
+  process.env.SENTRY_ENABLED?.trim().toLowerCase() ?? "",
+);
 const hasSentryAuthToken = Boolean(process.env.SENTRY_AUTH_TOKEN?.trim());
 
 export default sentryEnabled

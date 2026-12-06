@@ -11,6 +11,7 @@ export default defineConfig({
         "./src/test/mocks/react-native-safe-area-context.tsx",
       ),
       "expo-router": path.resolve(__dirname, "./src/test/mocks/expo-router.tsx"),
+      "expo-localization": path.resolve(__dirname, "./src/test/mocks/expo-localization.ts"),
       "expo-secure-store": path.resolve(__dirname, "./src/test/mocks/expo-secure-store.ts"),
       "expo-status-bar": path.resolve(__dirname, "./src/test/mocks/expo-status-bar.tsx"),
       "@rn-primitives/slot": path.resolve(__dirname, "./src/test/mocks/rn-primitives-slot.tsx"),
@@ -20,5 +21,6 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+    setupFiles: ["./src/test/setup.ts"],
   },
 });

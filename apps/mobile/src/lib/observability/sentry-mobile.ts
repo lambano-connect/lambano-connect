@@ -52,11 +52,15 @@ export function resolveMobileSentryConfig(
     nodeEnv,
   );
   const release = (overrides?.release ?? process.env.EXPO_PUBLIC_APP_RELEASE)?.trim() || "0.1.0";
-  const explicitFlag =
+  const requestedFlag = (
     overrides?.sentryEnabled ??
     overrides?.explicitFlag ??
     process.env.EXPO_PUBLIC_SENTRY_ENABLED ??
-    "false";
+    "false"
+  )
+    .trim()
+    .toLowerCase();
+  const explicitFlag = ["true", "1", "on"].includes(requestedFlag) ? "true" : "false";
   const enabled = isObservabilityEnabled({
     nodeEnv,
     dsnOrKey: dsn,

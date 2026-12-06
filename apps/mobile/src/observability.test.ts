@@ -141,6 +141,28 @@ describe("@lambano/mobile — Sentry & PostHog observability", () => {
     ).toBe(true);
   });
 
+  it("only enables Sentry for explicit affirmative flags", () => {
+    for (const sentryEnabled of ["", " ", "unexpected"]) {
+      expect(
+        resolveMobileSentryConfig({
+          nodeEnv: "production",
+          dsn: "https://public@sentry.io/1",
+          sentryEnabled,
+        }).enabled,
+      ).toBe(false);
+    }
+
+    for (const sentryEnabled of ["true", "1", "on"]) {
+      expect(
+        resolveMobileSentryConfig({
+          nodeEnv: "production",
+          dsn: "https://public@sentry.io/1",
+          sentryEnabled,
+        }).enabled,
+      ).toBe(true);
+    }
+  });
+
   it("laisse PostHog mobile strictement inactif (0 appels fetch) en dev/test ou sans clé", async () => {
     const fetchSpy = vi.fn();
     const storage = createMemoryStorageAdapter();

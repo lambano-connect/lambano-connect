@@ -5,7 +5,9 @@ const path = require("node:path");
 
 const projectRoot = __dirname;
 const monorepoRoot = path.resolve(projectRoot, "../..");
-const sentryEnabled = process.env.EXPO_PUBLIC_SENTRY_ENABLED?.trim().toLowerCase() === "true";
+const sentryEnabled = ["true", "1", "on"].includes(
+  process.env.EXPO_PUBLIC_SENTRY_ENABLED?.trim().toLowerCase() ?? "",
+);
 
 const config = sentryEnabled
   ? getSentryExpoConfig(projectRoot, {

@@ -119,6 +119,42 @@ describe("@lambano/web — Sentry & PostHog observability", () => {
     ).toBe(true);
   });
 
+  it("only enables Sentry for explicit affirmative flags", () => {
+    for (const sentryEnabled of ["", " ", "unexpected"]) {
+      expect(
+        resolveWebClientSentryConfig({
+          nodeEnv: "production",
+          dsn: "https://public@sentry.io/1",
+          sentryEnabled,
+        }).enabled,
+      ).toBe(false);
+      expect(
+        resolveWebServerSentryConfig({
+          nodeEnv: "production",
+          dsn: "https://public@sentry.io/1",
+          explicitFlag: sentryEnabled,
+        }).enabled,
+      ).toBe(false);
+    }
+
+    for (const sentryEnabled of ["true", "1", "on"]) {
+      expect(
+        resolveWebClientSentryConfig({
+          nodeEnv: "production",
+          dsn: "https://public@sentry.io/1",
+          sentryEnabled,
+        }).enabled,
+      ).toBe(true);
+      expect(
+        resolveWebServerSentryConfig({
+          nodeEnv: "production",
+          dsn: "https://public@sentry.io/1",
+          explicitFlag: sentryEnabled,
+        }).enabled,
+      ).toBe(true);
+    }
+  });
+
   it("laisse PostHog strictement inactif en dev/test ou sans clé et configure EU + sans autocapture en prod", () => {
     const posthogMock: PostHogWebClientLike = {
       init: vi.fn(),

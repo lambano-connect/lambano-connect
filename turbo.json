@@ -80,6 +80,9 @@
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
     },
+    "@lambano/web#build": {
+      "env": ["SENTRY_ENABLED"]
+    },
     "@lambano/mobile#build": {
       "dependsOn": ["^build"],
       "outputs": []

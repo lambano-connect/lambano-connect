@@ -8,6 +8,10 @@ import {
   sanitizeSentryEvent,
 } from "@lambano/shared";
 
+function normalizeSentryEnableFlag(flag?: string | null): "true" | "false" {
+  return ["true", "1", "on"].includes(flag?.trim().toLowerCase() ?? "") ? "true" : "false";
+}
+
 export interface WebSentryConfig {
   dsn: string;
   environment: ObservabilityEnvironment;
@@ -34,11 +38,9 @@ export function resolveWebClientSentryConfig(overrides?: WebSentryEnvOverrides):
     nodeEnv,
   );
   const release = (overrides?.release ?? process.env.NEXT_PUBLIC_APP_RELEASE)?.trim() || "0.1.0";
-  const explicitFlag =
-    overrides?.sentryEnabled ??
-    overrides?.explicitFlag ??
-    process.env.NEXT_PUBLIC_SENTRY_ENABLED ??
-    "false";
+  const explicitFlag = normalizeSentryEnableFlag(
+    overrides?.sentryEnabled ?? overrides?.explicitFlag ?? process.env.NEXT_PUBLIC_SENTRY_ENABLED,
+  );
   const enabled = isObservabilityEnabled({
     nodeEnv,
     dsnOrKey: dsn,
@@ -78,7 +80,9 @@ export function resolveWebServerSentryConfig(overrides?: WebSentryEnvOverrides):
       process.env.VERCEL_GIT_COMMIT_SHA ??
       process.env.GITHUB_SHA
     )?.trim() || "0.1.0";
-  const explicitFlag = overrides?.explicitFlag ?? process.env.SENTRY_ENABLED ?? "false";
+  const explicitFlag = normalizeSentryEnableFlag(
+    overrides?.explicitFlag ?? process.env.SENTRY_ENABLED,
+  );
   const enabled = isObservabilityEnabled({
     nodeEnv,
     dsnOrKey: dsn,

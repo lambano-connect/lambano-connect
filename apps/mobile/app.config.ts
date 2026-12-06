@@ -4,7 +4,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const sentryOrg = process.env.SENTRY_ORG?.trim();
   const sentryProject = process.env.SENTRY_PROJECT?.trim();
   const sentryUrl = process.env.SENTRY_URL?.trim() || "https://sentry.io/";
-  const sentryEnabled = process.env.EXPO_PUBLIC_SENTRY_ENABLED?.trim().toLowerCase() === "true";
+  const sentryEnabled = ["true", "1", "on"].includes(
+    process.env.EXPO_PUBLIC_SENTRY_ENABLED?.trim().toLowerCase() ?? "",
+  );
 
   if (!process.env.SENTRY_AUTH_TOKEN?.trim() && !process.env.SENTRY_DISABLE_AUTO_UPLOAD) {
     process.env.SENTRY_DISABLE_AUTO_UPLOAD = "true";
