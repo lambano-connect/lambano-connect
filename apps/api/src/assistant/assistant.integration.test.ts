@@ -73,6 +73,7 @@ describe("AssistantModule Omnibox C3 & Conformité RGPD UE-Paris (#17)", () => {
       VERTEX_AI_ACCESS_TOKEN: "tok",
     } as NodeJS.ProcessEnv);
     expect(vertex.region).toBe("europe-west9");
+    expect(vertex.model).toBe("gemini-2.5-flash");
 
     const bedrock = resolveEuLlmConfig({
       AI_ASSISTANT_ENABLED: "true",
@@ -81,6 +82,7 @@ describe("AssistantModule Omnibox C3 & Conformité RGPD UE-Paris (#17)", () => {
       AWS_BEARER_TOKEN_BEDROCK: "tok",
     } as NodeJS.ProcessEnv);
     expect(bedrock.region).toBe("eu-west-3");
+    expect(bedrock.model).toBe("eu.anthropic.claude-haiku-4-5-20251001-v1:0");
 
     expect(() =>
       resolveEuLlmConfig({
@@ -131,10 +133,28 @@ describe("AssistantModule Omnibox C3 & Conformité RGPD UE-Paris (#17)", () => {
     ).toThrow(EuLlmConfigurationError);
   });
 
+  it("borne la recherche déterministe à la taille acceptée par le catalogue", async () => {
+    const { app } = await bootAssistantApp({
+      env: { AI_ASSISTANT_ENABLED: "false" } as NodeJS.ProcessEnv,
+    });
+    try {
+      const response = await app.inject({
+        method: "POST",
+        url: "/assistant/query",
+        headers: { "content-type": "application/json" },
+        payload: JSON.stringify({ input: `robe ${"long ".repeat(50)}` }),
+      });
+      expect(response.statusCode).toBe(200);
+    } finally {
+      await app.close();
+    }
+  });
+
   it("AC4 : AI_ASSISTANT_ENABLED=false fonctionne 100 % en mode lien + recherche manuelle", async () => {
     const { app } = await bootAssistantApp({
       env: { AI_ASSISTANT_ENABLED: "false" } as NodeJS.ProcessEnv,
     });
+
     try {
       const cfgRes = await app.inject({ method: "GET", url: "/assistant/config" });
       expect(cfgRes.statusCode).toBe(200);
@@ -170,6 +190,23 @@ describe("AssistantModule Omnibox C3 & Conformité RGPD UE-Paris (#17)", () => {
       for (const card of body.cards) {
         expect(AiUiCardPayloadSchema.safeParse(card).success).toBe(true);
       }
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("borne la recherche déterministe à la taille acceptée par le catalogue", async () => {
+    const { app } = await bootAssistantApp({
+      env: { AI_ASSISTANT_ENABLED: "false" } as NodeJS.ProcessEnv,
+    });
+    try {
+      const response = await app.inject({
+        method: "POST",
+        url: "/assistant/query",
+        headers: { "content-type": "application/json" },
+        payload: JSON.stringify({ input: `robe ${"long ".repeat(50)}` }),
+      });
+      expect(response.statusCode).toBe(200);
     } finally {
       await app.close();
     }
@@ -320,6 +357,35 @@ describe("AssistantModule Omnibox C3 & Conformité RGPD UE-Paris (#17)", () => {
         });
         expect(ProvisionalQuoteCardSchema.parse(quoteCard)).toEqual(expected.card);
       }
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("n'envoie pas de nom ni d'adresse de livraison en texte libre au LLM", async () => {
+    const fetchSpy = vi.fn<typeof fetch>();
+    const { app } = await bootAssistantApp({
+      env: {
+        AI_ASSISTANT_ENABLED: "true",
+        AI_LLM_PROVIDER: "mistral",
+        MISTRAL_API_KEY: "mistral-eu-test-key",
+      } as NodeJS.ProcessEnv,
+      fetchImpl: fetchSpy,
+    });
+
+    try {
+      const response = await app.inject({
+        method: "POST",
+        url: "/assistant/query",
+        headers: { "content-type": "application/json" },
+        payload: JSON.stringify({
+          input: "Je suis Alice Dupont, livre au 12 rue Victor Hugo, cherche une robe",
+        }),
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(JSON.parse(response.payload).messageFr).toContain("données personnelles");
     } finally {
       await app.close();
     }

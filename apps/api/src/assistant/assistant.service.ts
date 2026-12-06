@@ -74,6 +74,15 @@ function extractMaxPriceFcfaFromText(text: string): number | undefined {
   return Number.isInteger(value) && value > 0 ? value : undefined;
 }
 
+function containsLikelyIdentityOrAddress(text: string): boolean {
+  return (
+    /\b(?:je m'appelle|mon nom est)\s+[a-zà-öø-ÿ'-]+(?:\s+[a-zà-öø-ÿ'-]+){0,2}\b/i.test(text) ||
+    /\bje suis\s+[a-zà-öø-ÿ'-]+\s+[a-zà-öø-ÿ'-]+\b/i.test(text) ||
+    /\b\d{1,5}\s+(?:rue|avenue|av\.?|boulevard|bd\.?|route|impasse|allée|chemin)\b/i.test(text) ||
+    /\b(?:j'habite|habite|livre|livraison)\s+(?:au|à|chez)\s+\d{1,5}\b/i.test(text)
+  );
+}
+
 @Injectable()
 export class AssistantService {
   private readonly logger = new Logger(AssistantService.name);
@@ -167,7 +176,20 @@ export class AssistantService {
       };
     }
 
+    if (containsLikelyIdentityOrAddress(classified.query)) {
+      return {
+        mode: "manual_fallback",
+        llmCalled: false,
+        aiEnabled: this.llmClient.isAvailable(),
+        manualFallbackRecommended: true,
+        messageFr:
+          "Pour protéger tes données personnelles, ne saisis pas de nom ni d'adresse dans la recherche. Colle un lien produit ou une description sans données personnelles.",
+        cards: [],
+      };
+    }
+
     const scrubbedQuery = scrubPiiText(classified.query).trim();
+    const catalogQuery = scrubbedQuery.slice(0, 200);
     const detectedOrderNumber = extractOrderNumberFromText(scrubbedQuery);
     const detectedMaxPriceFcfa = extractMaxPriceFcfaFromText(scrubbedQuery);
 
@@ -202,7 +224,7 @@ export class AssistantService {
           };
         }
 
-        const searchTerms = intent.keywords?.trim() || scrubbedQuery;
+        const searchTerms = (intent.keywords?.trim() || catalogQuery).slice(0, 200);
         const items =
           searchTerms.length >= 2
             ? await this.catalogService.searchCatalog({
@@ -299,9 +321,9 @@ export class AssistantService {
     }
 
     const fallbackItems =
-      scrubbedQuery.length >= 2
+      catalogQuery.length >= 2
         ? await this.catalogService.searchCatalog({
-            query: scrubbedQuery,
+            query: catalogQuery,
             marketplace: body.marketplace,
             maxPriceFcfa: detectedMaxPriceFcfa,
             limit: 6,

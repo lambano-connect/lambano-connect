@@ -17,7 +17,7 @@ import {
 } from "@lambano/shared";
 import { BadRequestException, Inject, Injectable, Logger, Optional } from "@nestjs/common";
 import { type McpContext, Tool } from "@nestjs/mcp";
-import { and, eq } from "drizzle-orm";
+import { and, eq, ilike, or, sql } from "drizzle-orm";
 import { DB_TOKEN } from "../db/database.module.js";
 import type { Database } from "../db/index.js";
 import { catalogProducts } from "../db/schema.js";
@@ -244,6 +244,29 @@ export class CatalogService {
       if (input.category) {
         conditions.push(eq(catalogProducts.parcelCategory, input.category));
       }
+      if (input.maxPriceFcfa !== undefined) {
+        conditions.push(
+          sql`round((${catalogProducts.merchantPriceEurCents}::numeric / 100) * 655.957) <= ${input.maxPriceFcfa}`,
+        );
+      }
+
+      const tokens = normalizeSearchText(input.query)
+        .split(/\s+/)
+        .filter((token) => token.length >= 2);
+      if (tokens.length > 0) {
+        const textCondition = or(
+          ...tokens.flatMap((token) => {
+            const pattern = `%${token}%`;
+            return [
+              ilike(catalogProducts.title, pattern),
+              ilike(catalogProducts.marketplace, pattern),
+              ilike(catalogProducts.categorySlug, pattern),
+              sql`${catalogProducts.colors}::text ILIKE ${pattern}`,
+            ];
+          }),
+        );
+        if (textCondition) conditions.push(textCondition);
+      }
 
       const dbRows = await this.db
         .select()
@@ -252,9 +275,6 @@ export class CatalogService {
         .limit(100);
 
       if (dbRows.length > 0) {
-        const tokens = normalizeSearchText(input.query)
-          .split(/\s+/)
-          .filter((token) => token.length >= 2);
         items = dbRows
           .map((row) =>
             CatalogProductSchema.parse({

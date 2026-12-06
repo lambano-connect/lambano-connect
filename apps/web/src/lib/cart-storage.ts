@@ -1,6 +1,7 @@
 import {
   type CartItem,
   CartItemSchema,
+  type CatalogProduct,
   type ReceptionMode,
   ReceptionModeSchema,
 } from "@lambano/shared";
@@ -88,4 +89,24 @@ export function addOrIncrementCartItem(state: LocalCartState, nextItem: CartItem
     items,
     updatedAt: new Date().toISOString(),
   };
+}
+
+export function addQuotedProductToCart(
+  state: LocalCartState,
+  product: CatalogProduct,
+  quantity: number,
+): LocalCartState {
+  const size = product.sizes[0];
+  const color = product.colors[0];
+  return addOrIncrementCartItem(state, {
+    id: `${product.id}-${size || "std"}-${color || "std"}`,
+    catalogProductId: product.id,
+    sourceUrl: product.sourceUrl,
+    title: product.title,
+    quantity,
+    ...(size ? { size } : {}),
+    ...(color ? { color } : {}),
+    unitPriceEurCents: product.merchantPriceEurCents,
+    estimatedWeightGrams: product.estimatedWeightGrams,
+  });
 }

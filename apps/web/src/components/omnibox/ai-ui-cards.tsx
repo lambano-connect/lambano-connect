@@ -1,3 +1,5 @@
+"use client";
+
 import { type AiUiCardPayload, RECEPTION_MODE_LABELS } from "@lambano/shared";
 import { AlertTriangle, Calculator, PackageCheck } from "lucide-react";
 import Link from "next/link";
@@ -6,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { QuoteLine } from "@/components/ui/quote-line";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { StatusTimeline } from "@/components/ui/status-timeline";
+import { addQuotedProductToCart, CART_STORAGE_KEY, parseStoredCart } from "@/lib/cart-storage";
 
 export interface AiUiCardsProps {
   cards: AiUiCardPayload[];
@@ -21,11 +24,26 @@ export function AiUiCards({ cards }: AiUiCardsProps) {
       card.cardType === "product_card",
   );
   const nonProductCards = cards.filter((card) => card.cardType !== "product_card");
+  const quotedProduct = productCards[0]?.product;
+
+  function preserveQuotedProductInCart(quantity: number) {
+    if (!quotedProduct) return;
+    const current = parseStoredCart(window.localStorage.getItem(CART_STORAGE_KEY));
+    const next = addQuotedProductToCart(current, quotedProduct, quantity);
+    window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(next));
+  }
 
   return (
     <div className="space-y-6">
       {nonProductCards.map((card, index) => {
         if (card.cardType === "provisional_quote_card") {
+          const quotedQuantity =
+            quotedProduct && quotedProduct.merchantPriceEurCents > 0
+              ? Math.max(
+                  1,
+                  Math.round(card.merchandiseTotalEurCents / quotedProduct.merchantPriceEurCents),
+                )
+              : 1;
           return (
             <section
               key={`quote-${index}`}
@@ -86,12 +104,26 @@ export function AiUiCards({ cards }: AiUiCardsProps) {
               </p>
 
               <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
-                <Button asChild className="sm:flex-1">
-                  <Link href="/connexion?next=/panier">Valider et commander</Link>
-                </Button>
-                <Button variant="outline" asChild className="sm:flex-1">
-                  <Link href="/panier">Voir ton panier</Link>
-                </Button>
+                {quotedProduct ? (
+                  <>
+                    <Button asChild className="sm:flex-1">
+                      <Link
+                        href="/connexion?next=/panier"
+                        onClick={() => preserveQuotedProductInCart(quotedQuantity)}
+                      >
+                        Valider et commander
+                      </Link>
+                    </Button>
+                    <Button variant="outline" asChild className="sm:flex-1">
+                      <Link
+                        href="/panier"
+                        onClick={() => preserveQuotedProductInCart(quotedQuantity)}
+                      >
+                        Voir ton panier
+                      </Link>
+                    </Button>
+                  </>
+                ) : null}
               </div>
             </section>
           );

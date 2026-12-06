@@ -73,7 +73,7 @@ export function resolveEuLlmConfig(env: NodeJS.ProcessEnv = process.env): EuLlmC
     }
     const cleanBase = `${parsedUrl.origin}${normalizedPathname}`;
     const apiKey = env.MISTRAL_API_KEY?.trim() || null;
-    const model = env.AI_LLM_MODEL?.trim() || "mistral-small-latest";
+    const model = env.MISTRAL_MODEL?.trim() || "mistral-small-latest";
     return {
       enabled: true,
       provider: "mistral",
@@ -95,7 +95,7 @@ export function resolveEuLlmConfig(env: NodeJS.ProcessEnv = process.env): EuLlmC
     }
     const projectId = env.VERTEX_AI_PROJECT_ID?.trim() || "";
     const accessToken = env.VERTEX_AI_ACCESS_TOKEN?.trim() || null;
-    const model = env.AI_LLM_MODEL?.trim() || "gemini-2.5-flash";
+    const model = env.VERTEX_AI_MODEL?.trim() || "gemini-2.5-flash";
     const endpointUrl = projectId
       ? `https://europe-west9-aiplatform.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/locations/europe-west9/publishers/google/models/${encodeURIComponent(model)}:generateContent`
       : null;
@@ -118,10 +118,7 @@ export function resolveEuLlmConfig(env: NodeJS.ProcessEnv = process.env): EuLlmC
       `Résidence RGPD UE-Paris requise : AWS Bedrock doit utiliser eu-west-3 (reçu : ${awsRegion}).`,
     );
   }
-  const model =
-    env.BEDROCK_MODEL_ID?.trim() ||
-    env.AI_LLM_MODEL?.trim() ||
-    "anthropic.claude-haiku-4-5-20251001-v1:0";
+  const model = env.BEDROCK_MODEL_ID?.trim() || "eu.anthropic.claude-haiku-4-5-20251001-v1:0";
   const apiKey = env.AWS_BEARER_TOKEN_BEDROCK?.trim() || env.BEDROCK_API_KEY?.trim() || null;
   const endpointUrl = `https://bedrock-runtime.eu-west-3.amazonaws.com/model/${encodeURIComponent(model)}/converse`;
 

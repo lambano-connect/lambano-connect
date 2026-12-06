@@ -27,6 +27,13 @@ const operatorFr: AuthenticatedUser = {
 };
 
 describe("OrderService tracking & audit anomalie poids (#17)", () => {
+  it("uses safe category defaults when a configured weight interval is reversed", () => {
+    const config = resolveWeightAnomalyConfig({
+      WEIGHT_BOUNDS_STANDARD_MIN_G: "5001",
+    } as NodeJS.ProcessEnv);
+    expect(config.categoryBounds.STANDARD).toEqual({ minGrams: 100, maxGrams: 5000 });
+  });
+
   it("applique la propriété client sur getOrderTracking et scrubbe toute PII de la chronologie", async () => {
     const repo = new InMemoryOrdersRepository();
     const service = new OrderService(repo, resolveWeightAnomalyConfig({}));
@@ -59,8 +66,7 @@ describe("OrderService tracking & audit anomalie poids (#17)", () => {
     expect(ownTracking.card.cardType).toBe("order_tracking_card");
     expect(ownTracking.card.currentStatus).toBe("IN_TRANSIT");
     expect(ownTracking.card.stepIndex).toBe(6);
-    expect(ownTracking.timeline[0]?.note).not.toContain("grace@example.com");
-    expect(ownTracking.timeline[0]?.note).not.toContain("+241062001122");
+    expect(ownTracking.timeline[0]?.note).toBeNull();
 
     await expect(
       service.getOrderTracking(otherClient, { orderNumber: "LAM-2026-0001" }),
@@ -108,6 +114,57 @@ describe("OrderService tracking & audit anomalie poids (#17)", () => {
     expect(anomaly.cardType).toBe("weight_anomaly_alert_card");
     expect(anomaly.recommendationFr).toContain("Anomalie de poids détectée");
     expect(anomaly.recommendationFr).toContain("WEIGHT_TOPUP_REQUESTED");
+
+    repo.seedOrder({
+      id: "ord_3",
+      orderNumber: "LAM-2026-0043",
+      userId: clientOwner.id,
+      serviceType: "SHOP",
+      status: "RECEIVED_IN_FRANCE",
+      parallelStatus: null,
+      estimatedWeightGrams: 1000,
+      actualWeightGrams: null,
+      createdAt: now,
+      updatedAt: now,
+    });
+    repo.seedShipment({
+      id: "ship_3",
+      orderId: "ord_3",
+      declaredWeightGrams: 1000,
+      verifiedWeightGrams: 1104,
+    });
+    const measuredAnomaly = await service.auditOrderAnomaly({
+      orderNumber: "LAM-2026-0043",
+      declaredWeightGrams: 1000,
+      category: "STANDARD",
+    });
+    expect(measuredAnomaly.recommendationFr).toContain("Anomalie de poids détectée");
+    expect(measuredAnomaly.recommendationFr).toContain("10 % au poids estimé");
+
+    repo.seedOrder({
+      id: "ord_4",
+      orderNumber: "LAM-2026-0044",
+      userId: clientOwner.id,
+      serviceType: "SHOP",
+      status: "RECEIVED_IN_FRANCE",
+      parallelStatus: null,
+      estimatedWeightGrams: 1000,
+      actualWeightGrams: null,
+      createdAt: now,
+      updatedAt: now,
+    });
+    repo.seedShipment({
+      id: "ship_4",
+      orderId: "ord_4",
+      declaredWeightGrams: 1000,
+      verifiedWeightGrams: 1100,
+    });
+    const thresholdAnomaly = await service.auditOrderAnomaly({
+      orderNumber: "LAM-2026-0044",
+      declaredWeightGrams: 1000,
+      category: "STANDARD",
+    });
+    expect(thresholdAnomaly.recommendationFr).toContain("conforme");
 
     const okCard = await service.auditOrderAnomaly({
       orderNumber: "LAM-2026-0099",

@@ -1,11 +1,18 @@
 import { ReceptionModeSchema } from "@lambano/shared";
+import { headers } from "next/headers";
 import { C3Omnibox } from "@/components/omnibox/c3-omnibox";
 import { queryOmniboxAssistant } from "@/lib/assistant-api";
+import { resolveInternalApiUrl } from "@/lib/server-auth";
 
 export const dynamic = "force-dynamic";
 
 interface RecherchePageProps {
-  searchParams: Promise<{ q?: string; marketplace?: string; receptionMode?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    marketplace?: string;
+    receptionMode?: string;
+    destinationCity?: string;
+  }>;
 }
 
 export default async function RecherchePage({ searchParams }: RecherchePageProps) {
@@ -14,12 +21,26 @@ export default async function RecherchePage({ searchParams }: RecherchePageProps
   const marketplace = resolved.marketplace ?? "";
   const parsedMode = ReceptionModeSchema.safeParse(resolved.receptionMode);
   const receptionMode = parsedMode.success ? parsedMode.data : "RELAY_POINT";
+  const requestedCity = (["LIBREVILLE", "OWENDO", "AKANDA"] as const).find(
+    (city) => city === resolved.destinationCity,
+  );
+  const destinationCity =
+    receptionMode === "HOME_DELIVERY_OWENDO_AKANDA"
+      ? requestedCity === "AKANDA"
+        ? "AKANDA"
+        : "OWENDO"
+      : (requestedCity ?? "LIBREVILLE");
+  const cookieHeader = (await headers()).get("cookie") ?? undefined;
 
-  const initialResult = await queryOmniboxAssistant({
-    query,
-    marketplace: marketplace || undefined,
-    receptionMode,
-  });
+  const initialResult = await queryOmniboxAssistant(
+    {
+      query,
+      marketplace: marketplace || undefined,
+      receptionMode,
+      destinationCity,
+    },
+    { baseUrl: resolveInternalApiUrl(), cookieHeader },
+  );
 
   return (
     <div className="space-y-6">
@@ -37,9 +58,11 @@ export default async function RecherchePage({ searchParams }: RecherchePageProps
       </div>
 
       <C3Omnibox
+        key={`${query}|${marketplace}|${receptionMode}|${destinationCity}`}
         initialQuery={query}
         initialMarketplace={marketplace}
         initialReceptionMode={receptionMode}
+        initialDestinationCity={destinationCity}
         initialResult={initialResult}
       />
     </div>

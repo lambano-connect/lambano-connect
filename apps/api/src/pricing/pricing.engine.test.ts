@@ -32,6 +32,7 @@ describe("PricingEngine configurable (#17 / A6)", () => {
     expect(relayQuote.card.merchandiseTotalEurCents).toBe(2499);
     expect(relayQuote.card.serviceCommissionEurCents).toBe(500);
     expect(relayQuote.card.transportFeeEurCents).toBe(1800);
+    expect(relayQuote.forwarderCostEurCents).toBe(1500);
     expect(relayQuote.card.handlingFeeEurCents).toBe(fcfaToEurCents(500));
     expect(relayQuote.card.deliveryFeeEurCents).toBe(0);
     expect(relayQuote.card.totalFcfa).toBe(eurCentsToFcfa(relayQuote.card.totalEurCents));
@@ -56,6 +57,7 @@ describe("PricingEngine configurable (#17 / A6)", () => {
     expect(electricalQuote.billableWeightGrams).toBe(1500);
     expect(electricalQuote.card.serviceCommissionEurCents).toBe(800);
     expect(electricalQuote.card.transportFeeEurCents).toBe(3300);
+    expect(electricalQuote.forwarderCostEurCents).toBe(2700);
     expect(electricalQuote.card.deliveryFeeEurCents).toBe(fcfaToEurCents(2000));
 
     // 3. Article > 200€ (250€ = 25000 cents) -> palier 150-300€ (7% = 1750 cents), surcharge 10% = 2500 cents
@@ -79,6 +81,7 @@ describe("PricingEngine configurable (#17 / A6)", () => {
     expect(highValueDocQuote.highValueSurchargeEurCents).toBe(2500);
     expect(highValueDocQuote.card.serviceCommissionEurCents).toBe(1750);
     expect(highValueDocQuote.card.transportFeeEurCents).toBe(6000);
+    expect(highValueDocQuote.forwarderCostEurCents).toBe(5500);
     expect(highValueDocQuote.card.deliveryFeeEurCents).toBe(fcfaToEurCents(3000));
 
     // 4. Palier 301–500€ (6%) et >500€ (5%) + COURIER_MEETING_LBV (1500 FCFA)
@@ -114,6 +117,35 @@ describe("PricingEngine configurable (#17 / A6)", () => {
       receptionMode: "RELAY_POINT",
     });
     expect(tier5Quote.card.serviceCommissionEurCents).toBe(3000);
+  });
+
+  it("applies the high-value surcharge only to each qualifying article, multiplied by quantity", async () => {
+    const config = resolvePricingConfig({});
+    const engine = new PricingEngine(new InMemoryPricingRepository(config), config);
+
+    const quote = await engine.simulateQuote({
+      items: [
+        {
+          title: "Accessoire électrique",
+          unitPriceEurCents: 10000,
+          quantity: 3,
+          estimatedWeightGrams: 500,
+          category: "ELECTRICAL",
+        },
+        {
+          title: "Article de valeur",
+          unitPriceEurCents: 25000,
+          quantity: 2,
+          estimatedWeightGrams: 500,
+          category: "STANDARD",
+        },
+      ],
+      originCountry: "FR",
+      destinationCity: "LIBREVILLE",
+      receptionMode: "RELAY_POINT",
+    });
+
+    expect(quote.highValueSurchargeEurCents).toBe(5000);
   });
 
   it("lit les tarifs depuis le dépôt sans valeur codée en dur (mise à jour dynamique + surcharge env)", async () => {

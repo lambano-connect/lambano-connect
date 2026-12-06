@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AiUiCards } from "@/components/omnibox/ai-ui-cards";
 import { C3Omnibox } from "@/components/omnibox/c3-omnibox";
 import { queryOmniboxAssistant } from "@/lib/assistant-api";
+import { addQuotedProductToCart, createEmptyLocalCart } from "@/lib/cart-storage";
 
 const SAMPLE_PRODUCT: CatalogProduct = {
   id: "cat_shein_sh-dress-001",
@@ -73,6 +74,49 @@ describe("@lambano/web — Omnibox C3 & Generative UI (#17)", () => {
     expect(res.cards).toHaveLength(2);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(fetchSpy.mock.calls[0]?.[0]).toBe("http://localhost:4000/assistant/query");
+  });
+
+  it("uses the same-origin assistant proxy in the browser and forwards cookies during SSR", async () => {
+    const browserFetch = vi.fn<typeof fetch>(
+      async () =>
+        new Response(
+          JSON.stringify({
+            mode: "ai_assisted",
+            cards: [],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+    );
+    await queryOmniboxAssistant({ query: "LAM-2026-0042" }, { fetchImpl: browserFetch });
+    expect(browserFetch.mock.calls[0]?.[0]).toBe("/api/assistant/query");
+    expect(browserFetch.mock.calls[0]?.[1]?.credentials).toBe("include");
+
+    const serverFetch = vi.fn<typeof fetch>(async (_url, init) => {
+      expect(new Headers(init?.headers).get("cookie")).toBe("better-auth.session_token=session");
+      return new Response(JSON.stringify({ mode: "ai_assisted", cards: [] }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+    await queryOmniboxAssistant(
+      { query: "LAM-2026-0042" },
+      {
+        fetchImpl: serverFetch,
+        baseUrl: "http://localhost:4000",
+        cookieHeader: "better-auth.session_token=session",
+      },
+    );
+  });
+
+  it("adds the product and quantity represented by a quote to the cart", () => {
+    const nextCart = addQuotedProductToCart(createEmptyLocalCart(), SAMPLE_PRODUCT, 3);
+    expect(nextCart.items).toHaveLength(1);
+    expect(nextCart.items[0]).toMatchObject({
+      catalogProductId: SAMPLE_PRODUCT.id,
+      title: SAMPLE_PRODUCT.title,
+      quantity: 3,
+      unitPriceEurCents: SAMPLE_PRODUCT.merchantPriceEurCents,
+    });
   });
 
   it("bascule vers la recherche catalogue déterministe si /assistant/query est indisponible (AC4)", async () => {

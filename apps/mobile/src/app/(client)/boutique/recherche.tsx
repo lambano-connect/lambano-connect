@@ -21,26 +21,50 @@ import {
 import { WhatsAppButton } from "@/components/ui/whatsapp-button";
 import { useSlowConnection } from "@/lib/api-client";
 import { queryOmniboxAssistant } from "@/lib/assistant-api";
+import { useAuthSession } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
+
+const DESTINATION_CITIES = ["LIBREVILLE", "OWENDO", "AKANDA"] as const;
+type DestinationCity = (typeof DESTINATION_CITIES)[number];
 
 export default function BoutiqueSearchScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ q?: string; marketplace?: string }>();
+  const params = useLocalSearchParams<{
+    q?: string;
+    marketplace?: string;
+    destinationCity?: string;
+  }>();
   const isSlowConnection = useSlowConnection();
+  const { user } = useAuthSession();
 
   const initialQuery = typeof params.q === "string" ? params.q : "";
+  const initialCity =
+    typeof params.destinationCity === "string"
+      ? (DESTINATION_CITIES.find((city) => city === params.destinationCity) ?? "LIBREVILLE")
+      : "LIBREVILLE";
   const [draftQuery, setDraftQuery] = useState(initialQuery);
   const [submittedQuery, setSubmittedQuery] = useState(initialQuery);
   const [receptionMode, setReceptionMode] = useState<ReceptionMode>("RELAY_POINT");
+  const [destinationCity, setDestinationCity] = useState<DestinationCity>(initialCity);
+  const authenticatedUserId = user?.id ?? null;
 
   const liveClassification = classifyOmniboxInput(draftQuery);
 
   const searchQuery = useQuery({
-    queryKey: ["assistant", "omnibox", submittedQuery, receptionMode, params.marketplace ?? "ALL"],
+    queryKey: [
+      "assistant",
+      "omnibox",
+      submittedQuery,
+      receptionMode,
+      destinationCity,
+      params.marketplace ?? "ALL",
+      authenticatedUserId,
+    ],
     queryFn: () =>
       queryOmniboxAssistant({
         query: submittedQuery,
         receptionMode,
+        destinationCity,
         marketplace: typeof params.marketplace === "string" ? params.marketplace : undefined,
       }),
   });
@@ -96,7 +120,15 @@ export default function BoutiqueSearchScreen() {
                       accessibilityRole="button"
                       accessibilityLabel={`Mode ${RECEPTION_MODE_LABELS[mode]}`}
                       accessibilityState={{ selected }}
-                      onPress={() => setReceptionMode(mode)}
+                      onPress={() => {
+                        setReceptionMode(mode);
+                        if (
+                          mode === "HOME_DELIVERY_OWENDO_AKANDA" &&
+                          destinationCity === "LIBREVILLE"
+                        ) {
+                          setDestinationCity("OWENDO");
+                        }
+                      }}
                       className={cn(
                         "min-h-[44px] justify-center rounded-full border px-3.5 py-2",
                         selected
@@ -117,6 +149,41 @@ export default function BoutiqueSearchScreen() {
                 })}
               </View>
             </View>
+
+            {receptionMode === "HOME_DELIVERY_OWENDO_AKANDA" ? (
+              <View className="gap-1.5">
+                <Text className="text-xs font-semibold text-[#09090B]">Ville de livraison</Text>
+                <View className="flex-row flex-wrap gap-2">
+                  {(["OWENDO", "AKANDA"] as const).map((city) => {
+                    const selected = destinationCity === city;
+                    return (
+                      <Pressable
+                        key={city}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Livraison à ${city}`}
+                        accessibilityState={{ selected }}
+                        onPress={() => setDestinationCity(city)}
+                        className={cn(
+                          "min-h-[44px] justify-center rounded-full border px-3.5 py-2",
+                          selected
+                            ? "border-[#A00F48] bg-[#A00F48]"
+                            : "border-zinc-300 bg-white active:bg-zinc-100",
+                        )}
+                      >
+                        <Text
+                          className={cn(
+                            "text-xs font-semibold",
+                            selected ? "text-white" : "text-[#09090B]",
+                          )}
+                        >
+                          {city === "OWENDO" ? "Owendo" : "Akanda"}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
 
             <Text className="text-xs font-medium text-[#52525B]">
               {liveClassification.kind === "url"

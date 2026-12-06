@@ -21,7 +21,7 @@ import {
       inject: [DB_TOKEN, PRICING_CONFIG_TOKEN],
       useFactory: (db: Database | null, config: PricingConfig) => {
         if (db) {
-          return new DrizzlePricingRepository(db, config);
+          return new DrizzlePricingRepository(db);
         }
         return new InMemoryPricingRepository(config);
       },
