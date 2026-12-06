@@ -78,10 +78,7 @@ export function resolveWebServerSentryConfig(overrides?: WebSentryEnvOverrides):
       process.env.VERCEL_GIT_COMMIT_SHA ??
       process.env.GITHUB_SHA
     )?.trim() || "0.1.0";
-  const explicitFlag =
-    overrides?.explicitFlag ??
-    process.env.SENTRY_ENABLED ??
-    "false";
+  const explicitFlag = overrides?.explicitFlag ?? process.env.SENTRY_ENABLED ?? "false";
   const enabled = isObservabilityEnabled({
     nodeEnv,
     dsnOrKey: dsn,
