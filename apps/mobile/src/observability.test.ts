@@ -81,6 +81,7 @@ describe("@lambano/mobile — Sentry & PostHog observability", () => {
         dsn: "https://public@sentry.io/1",
         environment: "preview",
         release: "mobile@1.0.0",
+        sentryEnabled: "true",
       },
       sentryMock,
     );
@@ -120,6 +121,24 @@ describe("@lambano/mobile — Sentry & PostHog observability", () => {
     expect(serialized).not.toContain("062001122");
     expect(serialized).not.toContain("secret-jwt");
     expect(scrubbed.user).toEqual({ id: "usr_mob_1" });
+  });
+
+  it("can disable Sentry without disabling PostHog", () => {
+    const sentryConfig = resolveMobileSentryConfig({
+      nodeEnv: "production",
+      dsn: "https://public@sentry.io/1",
+      explicitFlag: "true",
+      sentryEnabled: "false",
+    });
+
+    expect(sentryConfig.enabled).toBe(false);
+    expect(
+      resolveMobilePostHogConfig({
+        nodeEnv: "production",
+        key: "phc_test",
+        explicitFlag: "true",
+      }).enabled,
+    ).toBe(true);
   });
 
   it("laisse PostHog mobile strictement inactif (0 appels fetch) en dev/test ou sans clé", async () => {

@@ -1,14 +1,18 @@
 const { getSentryExpoConfig } = require("@sentry/react-native/metro");
+const { getDefaultConfig } = require("expo/metro-config");
 const { withNativeWind } = require("nativewind/metro");
 const path = require("node:path");
 
 const projectRoot = __dirname;
 const monorepoRoot = path.resolve(projectRoot, "../..");
+const sentryEnabled = process.env.EXPO_PUBLIC_SENTRY_ENABLED?.trim().toLowerCase() === "true";
 
-const config = getSentryExpoConfig(projectRoot, {
-  includeWebReplay: false,
-  includeWebFeedback: false,
-});
+const config = sentryEnabled
+  ? getSentryExpoConfig(projectRoot, {
+      includeWebReplay: false,
+      includeWebFeedback: false,
+    })
+  : getDefaultConfig(projectRoot);
 
 config.watchFolders = [monorepoRoot];
 config.resolver.nodeModulesPaths = [

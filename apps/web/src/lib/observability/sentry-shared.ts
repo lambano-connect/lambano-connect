@@ -21,6 +21,7 @@ export interface WebSentryEnvOverrides {
   dsn?: string | null;
   environment?: string | null;
   release?: string | null;
+  sentryEnabled?: string | null;
   explicitFlag?: string | null;
   tracesSampleRate?: string | number | null;
 }
@@ -33,7 +34,11 @@ export function resolveWebClientSentryConfig(overrides?: WebSentryEnvOverrides):
     nodeEnv,
   );
   const release = (overrides?.release ?? process.env.NEXT_PUBLIC_APP_RELEASE)?.trim() || "0.1.0";
-  const explicitFlag = overrides?.explicitFlag ?? process.env.NEXT_PUBLIC_OBSERVABILITY_ENABLED;
+  const explicitFlag =
+    overrides?.sentryEnabled ??
+    overrides?.explicitFlag ??
+    process.env.NEXT_PUBLIC_SENTRY_ENABLED ??
+    "false";
   const enabled = isObservabilityEnabled({
     nodeEnv,
     dsnOrKey: dsn,
@@ -76,8 +81,7 @@ export function resolveWebServerSentryConfig(overrides?: WebSentryEnvOverrides):
   const explicitFlag =
     overrides?.explicitFlag ??
     process.env.SENTRY_ENABLED ??
-    process.env.OBSERVABILITY_ENABLED ??
-    process.env.NEXT_PUBLIC_OBSERVABILITY_ENABLED;
+    "false";
   const enabled = isObservabilityEnabled({
     nodeEnv,
     dsnOrKey: dsn,

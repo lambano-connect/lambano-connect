@@ -73,6 +73,13 @@ describe("@lambano/api — Sentry observability & RGPD scrubbing", () => {
       SENTRY_DSN: "",
     } as NodeJS.ProcessEnv);
     expect(missingDsn.enabled).toBe(false);
+
+    const sharedFlagOnly = resolveApiSentryConfig({
+      NODE_ENV: "production",
+      SENTRY_DSN: "https://public@sentry.ingest.sentry.io/123",
+      OBSERVABILITY_ENABLED: "true",
+    } as NodeJS.ProcessEnv);
+    expect(sharedFlagOnly.enabled).toBe(false);
   });
 
   it("initialise Sentry en production avec sendDefaultPii=false, release, environment et beforeSend RGPD", () => {
@@ -87,6 +94,7 @@ describe("@lambano/api — Sentry observability & RGPD scrubbing", () => {
       {
         NODE_ENV: "production",
         SENTRY_DSN: "https://public@sentry.ingest.sentry.io/123",
+        SENTRY_ENABLED: "true",
         SENTRY_ENVIRONMENT: "staging",
         SENTRY_RELEASE: "api@1.2.3",
       } as NodeJS.ProcessEnv,
@@ -162,7 +170,11 @@ describe("@lambano/api — Sentry observability & RGPD scrubbing", () => {
         extra: { email: "user@example.com", orderId: "ord_1" },
       },
       mockClient,
-      { NODE_ENV: "production", SENTRY_DSN: "https://public@sentry.io/1" } as NodeJS.ProcessEnv,
+      {
+        NODE_ENV: "production",
+        SENTRY_DSN: "https://public@sentry.io/1",
+        SENTRY_ENABLED: "true",
+      } as NodeJS.ProcessEnv,
     );
 
     expect(captured).toBe(true);

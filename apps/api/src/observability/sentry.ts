@@ -60,7 +60,7 @@ export function resolveApiSentryConfig(env: NodeJS.ProcessEnv = process.env): Ap
   const enabled = isObservabilityEnabled({
     nodeEnv: env.NODE_ENV,
     dsnOrKey: dsn,
-    explicitFlag: env.SENTRY_ENABLED ?? env.OBSERVABILITY_ENABLED,
+    explicitFlag: env.SENTRY_ENABLED ?? "false",
   });
 
   const parsedRate = Number(env.SENTRY_TRACES_SAMPLE_RATE ?? "0");

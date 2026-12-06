@@ -22,6 +22,7 @@ export interface MobileSentryEnvOverrides {
   dsn?: string | null;
   environment?: string | null;
   release?: string | null;
+  sentryEnabled?: string | null;
   explicitFlag?: string | null;
   tracesSampleRate?: string | number | null;
 }
@@ -51,7 +52,11 @@ export function resolveMobileSentryConfig(
     nodeEnv,
   );
   const release = (overrides?.release ?? process.env.EXPO_PUBLIC_APP_RELEASE)?.trim() || "0.1.0";
-  const explicitFlag = overrides?.explicitFlag ?? process.env.EXPO_PUBLIC_OBSERVABILITY_ENABLED;
+  const explicitFlag =
+    overrides?.sentryEnabled ??
+    overrides?.explicitFlag ??
+    process.env.EXPO_PUBLIC_SENTRY_ENABLED ??
+    "false";
   const enabled = isObservabilityEnabled({
     nodeEnv,
     dsnOrKey: dsn,
