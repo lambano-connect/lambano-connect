@@ -127,6 +127,8 @@ export default function BoutiqueSearchScreen() {
                           destinationCity === "LIBREVILLE"
                         ) {
                           setDestinationCity("OWENDO");
+                        } else if (mode !== "HOME_DELIVERY_OWENDO_AKANDA") {
+                          setDestinationCity("LIBREVILLE");
                         }
                       }}
                       className={cn(

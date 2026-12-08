@@ -29,6 +29,7 @@ import { OrderService } from "../orders/orders.service.js";
 import { PricingEngine } from "../pricing/pricing.engine.js";
 import { EuLlmClient } from "./eu-llm.client.js";
 import { EU_LLM_CONFIG_TOKEN, type EuLlmConfig } from "./eu-llm.config.js";
+import { containsLikelyIdentityOrAddress } from "./privacy.js";
 
 export const OmniboxQueryRequestSchema = z.object({
   input: z.string().trim().min(1, "Saisis un lien produit ou une recherche.").max(1000),
@@ -72,15 +73,6 @@ function extractMaxPriceFcfaFromText(text: string): number | undefined {
   const digits = match[1].replace(/[^\d]/g, "");
   const value = Number.parseInt(digits, 10);
   return Number.isInteger(value) && value > 0 ? value : undefined;
-}
-
-function containsLikelyIdentityOrAddress(text: string): boolean {
-  return (
-    /\b(?:je m'appelle|mon nom est)\s+[a-zà-öø-ÿ'-]+(?:\s+[a-zà-öø-ÿ'-]+){0,2}\b/i.test(text) ||
-    /\bje suis\s+[a-zà-öø-ÿ'-]+\s+[a-zà-öø-ÿ'-]+\b/i.test(text) ||
-    /\b\d{1,5}\s+(?:rue|avenue|av\.?|boulevard|bd\.?|route|impasse|allée|chemin)\b/i.test(text) ||
-    /\b(?:j'habite|habite|livre|livraison)\s+(?:au|à|chez)\s+\d{1,5}\b/i.test(text)
-  );
 }
 
 @Injectable()

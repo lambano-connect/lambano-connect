@@ -139,6 +139,8 @@ export function C3Omnibox({
                     destinationCity === "LIBREVILLE"
                   ) {
                     setDestinationCity("OWENDO");
+                  } else if (parsed.data !== "HOME_DELIVERY_OWENDO_AKANDA") {
+                    setDestinationCity("LIBREVILLE");
                   }
                 }
               }}

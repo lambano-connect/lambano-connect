@@ -56,6 +56,12 @@ describe("AssistantModule Omnibox C3 & Conformité RGPD UE-Paris (#17)", () => {
     const disabled = resolveEuLlmConfig({ AI_ASSISTANT_ENABLED: "false" } as NodeJS.ProcessEnv);
     expect(disabled.enabled).toBe(false);
     expect(disabled.hasCredentials).toBe(false);
+    expect(
+      resolveEuLlmConfig({
+        AI_ASSISTANT_ENABLED: "false",
+        AI_LLM_PROVIDER: "bedrock",
+      } as NodeJS.ProcessEnv).enabled,
+    ).toBe(false);
 
     const mistral = resolveEuLlmConfig({
       AI_ASSISTANT_ENABLED: "true",
@@ -75,14 +81,14 @@ describe("AssistantModule Omnibox C3 & Conformité RGPD UE-Paris (#17)", () => {
     expect(vertex.region).toBe("europe-west9");
     expect(vertex.model).toBe("gemini-2.5-flash");
 
-    const bedrock = resolveEuLlmConfig({
-      AI_ASSISTANT_ENABLED: "true",
-      AI_LLM_PROVIDER: "bedrock",
-      BEDROCK_AWS_REGION: "eu-west-3",
-      AWS_BEARER_TOKEN_BEDROCK: "tok",
-    } as NodeJS.ProcessEnv);
-    expect(bedrock.region).toBe("eu-west-3");
-    expect(bedrock.model).toBe("eu.anthropic.claude-haiku-4-5-20251001-v1:0");
+    expect(() =>
+      resolveEuLlmConfig({
+        AI_ASSISTANT_ENABLED: "true",
+        AI_LLM_PROVIDER: "bedrock",
+        BEDROCK_AWS_REGION: "eu-west-3",
+        AWS_BEARER_TOKEN_BEDROCK: "tok",
+      } as NodeJS.ProcessEnv),
+    ).toThrow(/AWS Bedrock est désactivé/);
 
     expect(() =>
       resolveEuLlmConfig({
@@ -121,14 +127,6 @@ describe("AssistantModule Omnibox C3 & Conformité RGPD UE-Paris (#17)", () => {
         AI_ASSISTANT_ENABLED: "true",
         AI_LLM_PROVIDER: "vertex_ai",
         VERTEX_AI_LOCATION: "us-central1",
-      } as NodeJS.ProcessEnv),
-    ).toThrow(EuLlmConfigurationError);
-
-    expect(() =>
-      resolveEuLlmConfig({
-        AI_ASSISTANT_ENABLED: "true",
-        AI_LLM_PROVIDER: "bedrock",
-        BEDROCK_AWS_REGION: "us-east-1",
       } as NodeJS.ProcessEnv),
     ).toThrow(EuLlmConfigurationError);
   });
@@ -386,6 +384,46 @@ describe("AssistantModule Omnibox C3 & Conformité RGPD UE-Paris (#17)", () => {
       expect(response.statusCode).toBe(200);
       expect(fetchSpy).not.toHaveBeenCalled();
       expect(JSON.parse(response.payload).messageFr).toContain("données personnelles");
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("ne bloque pas une recherche produit formulée comme une phrase ordinaire", async () => {
+    const fetchSpy = vi.fn<typeof fetch>(async () => {
+      return new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({ action: "search_catalog", keywords: "robe" }),
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    });
+    const { app } = await bootAssistantApp({
+      env: {
+        AI_ASSISTANT_ENABLED: "true",
+        AI_LLM_PROVIDER: "mistral",
+        MISTRAL_API_KEY: "mistral-eu-test-key",
+      } as NodeJS.ProcessEnv,
+      fetchImpl: fetchSpy,
+    });
+
+    try {
+      const response = await app.inject({
+        method: "POST",
+        url: "/assistant/query",
+        headers: { "content-type": "application/json" },
+        payload: JSON.stringify({ input: "Je suis à la recherche d'une robe" }),
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(fetchSpy).toHaveBeenCalledOnce();
+      expect(JSON.parse(response.payload).llmCalled).toBe(true);
     } finally {
       await app.close();
     }

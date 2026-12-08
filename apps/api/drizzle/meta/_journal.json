@@ -8,6 +8,13 @@
       "when": 1796233865785,
       "tag": "0000_flimsy_luke_cage",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796578776000,
+      "tag": "0001_seed_default_pricing",
+      "breakpoints": true
     }
   ]
 }

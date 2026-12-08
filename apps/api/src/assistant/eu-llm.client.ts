@@ -8,6 +8,7 @@ import { Inject, Injectable, Optional } from "@nestjs/common";
 import { z } from "zod";
 import { McpMarketplaceSourceSchema, McpParcelCategorySchema } from "../mcp/mcp-tool-schemas.js";
 import { EU_LLM_CONFIG_TOKEN, type EuLlmConfig, EuLlmConfigurationError } from "./eu-llm.config.js";
+import { containsLikelyIdentityOrAddress } from "./privacy.js";
 
 export const EU_LLM_FETCH_TOKEN = Symbol("LAMBANO_EU_LLM_FETCH");
 
@@ -29,11 +30,7 @@ export interface AssistantIntent {
   orderNumber?: string;
 }
 
-const ALLOWED_EU_HOSTS = new Set([
-  "api.mistral.ai",
-  "europe-west9-aiplatform.googleapis.com",
-  "bedrock-runtime.eu-west-3.amazonaws.com",
-]);
+const ALLOWED_EU_HOSTS = new Set(["api.mistral.ai", "europe-west9-aiplatform.googleapis.com"]);
 
 const SYSTEM_PROMPT = [
   "Tu es l'assistant de routage d'intention Lambano Connect (Europe -> Gabon).",
@@ -63,6 +60,11 @@ export class EuLlmClient {
   async extractIntent(rawQuery: string): Promise<AssistantIntent> {
     if (!this.isAvailable() || !this.config.endpointUrl || !this.config.apiKey) {
       throw new EuLlmConfigurationError("Assistant LLM EU-Paris désactivé ou non configuré.");
+    }
+    if (containsLikelyIdentityOrAddress(rawQuery)) {
+      throw new EuLlmConfigurationError(
+        "Requête contenant un nom ou une adresse refusée avant l'inférence.",
+      );
     }
 
     const endpoint = new URL(this.config.endpointUrl);
@@ -120,20 +122,7 @@ export class EuLlmClient {
         signal: AbortSignal.timeout(8000),
       });
     } else {
-      response = await this.fetchImpl(this.config.endpointUrl, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          authorization: `Bearer ${this.config.apiKey}`,
-        },
-        body: JSON.stringify({
-          system: [{ text: SYSTEM_PROMPT }],
-          messages: [{ role: "user", content: [{ text: userMessage }] }],
-          inferenceConfig: { temperature: 0, maxTokens: 300 },
-          additionalModelRequestFields: { zero_data_retention: true },
-        }),
-        signal: AbortSignal.timeout(8000),
-      });
+      throw new EuLlmConfigurationError("Fournisseur LLM incompatible avec la résidence UE-Paris.");
     }
 
     if (!response.ok) {
@@ -176,8 +165,7 @@ function extractModelText(
       | undefined;
     return candidates?.[0]?.content?.parts?.[0]?.text ?? "{}";
   }
-  const output = payload.output as { message?: { content?: Array<{ text?: string }> } } | undefined;
-  return output?.message?.content?.[0]?.text ?? "{}";
+  throw new EuLlmConfigurationError("Fournisseur LLM incompatible avec la résidence UE-Paris.");
 }
 
 function parseJsonBlock(rawText: string): unknown {

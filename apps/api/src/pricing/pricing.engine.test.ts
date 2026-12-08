@@ -82,6 +82,12 @@ describe("PricingEngine configurable (#17 / A6)", () => {
     expect(highValueDocQuote.card.serviceCommissionEurCents).toBe(1750);
     expect(highValueDocQuote.card.transportFeeEurCents).toBe(6000);
     expect(highValueDocQuote.forwarderCostEurCents).toBe(5500);
+    expect(highValueDocQuote.estimatedMarginEurCents).toBe(
+      highValueDocQuote.card.serviceCommissionEurCents +
+        highValueDocQuote.card.handlingFeeEurCents +
+        highValueDocQuote.card.transportFeeEurCents -
+        highValueDocQuote.forwarderCostEurCents,
+    );
     expect(highValueDocQuote.card.deliveryFeeEurCents).toBe(fcfaToEurCents(3000));
 
     // 4. Palier 301–500€ (6%) et >500€ (5%) + COURIER_MEETING_LBV (1500 FCFA)

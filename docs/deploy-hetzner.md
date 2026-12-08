@@ -66,7 +66,7 @@ Réponse attendue (HTTP 200) : JSON contenant `"status":"ok"`, `"service":"Lamba
 
 ## 4. Migrations PostgreSQL
 
-Les migrations SQL générées via `pnpm db:generate` se trouvent dans `apps/api/drizzle/`. Appliquer les migrations Drizzle (idempotentes via la table `drizzle.__drizzle_migrations`) avant ou juste après le déploiement d'une nouvelle version :
+Les migrations SQL générées via `pnpm db:generate` se trouvent dans `apps/api/drizzle/`. Appliquer les migrations Drizzle (idempotentes via la table `drizzle.__drizzle_migrations`) avant ou juste après le déploiement d'une nouvelle version. Elles initialisent les tarifs FR → GA et commissions par défaut uniquement lorsque les tarifs correspondants sont absents ; les configurations existantes, y compris les routes désactivées, ne sont pas écrasées :
 
 ```bash
 DATABASE_URL="postgresql://<user>:<password>@<host>/<db>?sslmode=require" pnpm db:migrate

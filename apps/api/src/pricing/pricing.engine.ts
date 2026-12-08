@@ -149,7 +149,8 @@ export class PricingEngine {
     const estimatedMarginEurCents =
       serviceCommissionEurCents +
       handlingFeeEurCents +
-      (baseTransportEurCents - forwarderCostEurCents);
+      transportFeeEurCents -
+      forwarderCostEurCents;
 
     return {
       card,

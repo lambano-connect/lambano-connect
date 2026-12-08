@@ -91,8 +91,7 @@ describe("@lambano/web — Omnibox C3 & Generative UI (#17)", () => {
     expect(browserFetch.mock.calls[0]?.[0]).toBe("/api/assistant/query");
     expect(browserFetch.mock.calls[0]?.[1]?.credentials).toBe("include");
 
-    const serverFetch = vi.fn<typeof fetch>(async (_url, init) => {
-      expect(new Headers(init?.headers).get("cookie")).toBe("better-auth.session_token=session");
+    const serverFetch = vi.fn<typeof fetch>(async () => {
       return new Response(JSON.stringify({ mode: "ai_assisted", cards: [] }), {
         status: 200,
         headers: { "content-type": "application/json" },
@@ -105,6 +104,9 @@ describe("@lambano/web — Omnibox C3 & Generative UI (#17)", () => {
         baseUrl: "http://localhost:4000",
         cookieHeader: "better-auth.session_token=session",
       },
+    );
+    expect(new Headers(serverFetch.mock.calls[0]?.[1]?.headers).get("cookie")).toBe(
+      "better-auth.session_token=session",
     );
   });
 
