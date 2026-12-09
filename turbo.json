@@ -38,12 +38,14 @@
     "SENTRY_AUTH_TOKEN",
     "SENTRY_DISABLE_AUTO_UPLOAD",
     "OBSERVABILITY_ENABLED",
+    "NEXT_PUBLIC_SENTRY_ENABLED",
     "NEXT_PUBLIC_SENTRY_DSN",
     "NEXT_PUBLIC_SENTRY_ENVIRONMENT",
     "NEXT_PUBLIC_APP_RELEASE",
     "NEXT_PUBLIC_POSTHOG_KEY",
     "NEXT_PUBLIC_POSTHOG_HOST",
     "NEXT_PUBLIC_OBSERVABILITY_ENABLED",
+    "EXPO_PUBLIC_SENTRY_ENABLED",
     "EXPO_PUBLIC_SENTRY_DSN",
     "EXPO_PUBLIC_SENTRY_ENVIRONMENT",
     "EXPO_PUBLIC_APP_RELEASE",
@@ -75,6 +77,12 @@
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
+    },
+    "@lambano/web#build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**"],
+      "env": ["SENTRY_ENABLED"]
     },
     "@lambano/mobile#build": {
       "dependsOn": ["^build"],

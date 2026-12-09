@@ -4,6 +4,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const sentryOrg = process.env.SENTRY_ORG?.trim();
   const sentryProject = process.env.SENTRY_PROJECT?.trim();
   const sentryUrl = process.env.SENTRY_URL?.trim() || "https://sentry.io/";
+  const sentryEnabled = ["true", "1", "on"].includes(
+    process.env.EXPO_PUBLIC_SENTRY_ENABLED?.trim().toLowerCase() ?? "",
+  );
 
   if (!process.env.SENTRY_AUTH_TOKEN?.trim() && !process.env.SENTRY_DISABLE_AUTO_UPLOAD) {
     process.env.SENTRY_DISABLE_AUTO_UPLOAD = "true";
@@ -11,7 +14,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 
   const basePlugins = config.plugins ?? ["expo-router", "expo-secure-store"];
   const plugins: NonNullable<ExpoConfig["plugins"]> = [...basePlugins];
-  if (sentryOrg && sentryProject) {
+  if (sentryEnabled && sentryOrg && sentryProject) {
     plugins.push([
       "@sentry/react-native/expo",
       {

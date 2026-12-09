@@ -59,6 +59,7 @@ describe("@lambano/web — Sentry & PostHog observability", () => {
       dsn: "https://public@sentry.io/1",
       environment: "preview",
       release: "web@2.0.0",
+      sentryEnabled: "true",
     });
     expect(initWebSentryIfEnabled(sentryMock, prodConfig)).toBe(true);
     expect(initSpy).toHaveBeenCalledTimes(1);
@@ -98,6 +99,60 @@ describe("@lambano/web — Sentry & PostHog observability", () => {
     expect(serialized).not.toContain("better-auth.session");
     expect(serialized).not.toContain("Bearer secret");
     expect(scrubbed.user).toEqual({ id: "usr_web_1" });
+  });
+
+  it("can disable Sentry without disabling PostHog", () => {
+    const sentryConfig = resolveWebClientSentryConfig({
+      nodeEnv: "production",
+      dsn: "https://public@sentry.io/1",
+      explicitFlag: "true",
+      sentryEnabled: "false",
+    });
+
+    expect(sentryConfig.enabled).toBe(false);
+    expect(
+      resolveWebPostHogConfig({
+        nodeEnv: "production",
+        key: "phc_test",
+        explicitFlag: "true",
+      }).enabled,
+    ).toBe(true);
+  });
+
+  it("only enables Sentry for explicit affirmative flags", () => {
+    for (const sentryEnabled of ["", " ", "unexpected"]) {
+      expect(
+        resolveWebClientSentryConfig({
+          nodeEnv: "production",
+          dsn: "https://public@sentry.io/1",
+          sentryEnabled,
+        }).enabled,
+      ).toBe(false);
+      expect(
+        resolveWebServerSentryConfig({
+          nodeEnv: "production",
+          dsn: "https://public@sentry.io/1",
+          explicitFlag: sentryEnabled,
+        }).enabled,
+      ).toBe(false);
+    }
+
+    for (const sentryEnabled of ["true", "1", "on"]) {
+      expect(
+        resolveWebClientSentryConfig({
+          nodeEnv: "production",
+          dsn: "https://public@sentry.io/1",
+          sentryEnabled,
+        }).enabled,
+      ).toBe(true);
+      expect(
+        resolveWebServerSentryConfig({
+          nodeEnv: "production",
+          dsn: "https://public@sentry.io/1",
+          explicitFlag: sentryEnabled,
+        }).enabled,
+      ).toBe(true);
+    }
   });
 
   it("laisse PostHog strictement inactif en dev/test ou sans clé et configure EU + sans autocapture en prod", () => {
