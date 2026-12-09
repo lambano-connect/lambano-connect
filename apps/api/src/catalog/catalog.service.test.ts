@@ -1,6 +1,8 @@
 import "reflect-metadata";
 import { Test } from "@nestjs/testing";
+import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it, vi } from "vitest";
+import type { Database } from "../db/index.js";
 import { CatalogModule } from "./catalog.module.js";
 import { CatalogService } from "./catalog.service.js";
 import {
@@ -187,5 +189,51 @@ describe("CatalogService, Cache Upstash 24h & Factory Env (#11)", () => {
     const parsed = await service.parseUrl("https://example.org/p1");
     expect(parsed.id).toBe("custom_1");
     await moduleRef.close();
+  });
+
+  it("génère un filtre SQL insensible aux accents pour les produits persistés", async () => {
+    let whereSql = "";
+    let whereParams: unknown[] = [];
+    const db = {
+      select: () => ({
+        from: () => ({
+          where: (condition: Parameters<PgDialect["sqlToQuery"]>[0]) => ({
+            limit: async () => {
+              const query = new PgDialect().sqlToQuery(condition);
+              whereSql = query.sql;
+              whereParams = query.params;
+              return [
+                {
+                  id: "cat_shein_scarf-001",
+                  marketplace: "SHEIN",
+                  externalId: "scarf-001",
+                  sourceUrl: "https://fr.shein.com/echarpe.html",
+                  title: "Écharpe mérinos",
+                  categorySlug: "accessoires",
+                  images: ["https://cdn.lambano.mock/shein/scarf-001.webp"],
+                  merchantPriceEurCents: 2500,
+                  estimatedWeightGrams: 180,
+                  parcelCategory: "STANDARD",
+                  sizes: [],
+                  colors: [],
+                  available: true,
+                  lastSyncedAt: new Date("2026-12-03T08:00:00.000Z"),
+                },
+              ];
+            },
+          }),
+        }),
+      }),
+    } as unknown as Database;
+    const service = new CatalogService(new MockCatalogProvider(), undefined, undefined, db);
+
+    const results = await service.searchCatalog({ query: "écharpe", limit: 20 });
+
+    expect(results.map((product) => product.title)).toEqual(["Écharpe mérinos"]);
+    expect(whereSql).toContain("translate(");
+    expect(whereSql).toContain("LIKE");
+    expect(whereParams).toContain("àáâãäåçèéêëìíîïñòóôõöùúûüýÿ");
+    expect(whereParams).toContain("aaaaaaceeeeiiiinooooouuuuyy");
+    expect(whereParams).toContain("%echarpe%");
   });
 });

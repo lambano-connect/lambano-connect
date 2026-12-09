@@ -2,14 +2,15 @@ import { mapWebAuthErrorMessage } from "@/lib/auth-client";
 import { AuthForm } from "./auth-form";
 
 interface ConnexionPageProps {
-  searchParams: Promise<{ next?: string; token?: string; error?: string }>;
+  searchParams: Promise<{ next?: string; token?: string; error?: string | string[] }>;
 }
 
 export default async function ConnexionPage({ searchParams }: ConnexionPageProps) {
   const resolved = await searchParams;
-  const initialError = resolved.error
+  const errorCode = typeof resolved.error === "string" ? resolved.error : undefined;
+  const initialError = errorCode
     ? mapWebAuthErrorMessage(
-        resolved.error,
+        errorCode,
         null,
         "Ce lien de réinitialisation est invalide ou expiré. Demande un nouveau lien.",
       )
@@ -33,7 +34,7 @@ export default async function ConnexionPage({ searchParams }: ConnexionPageProps
         nextPath={resolved.next}
         resetToken={resolved.token}
         initialError={initialError}
-        initialErrorCode={resolved.error}
+        initialErrorCode={errorCode}
       />
     </div>
   );

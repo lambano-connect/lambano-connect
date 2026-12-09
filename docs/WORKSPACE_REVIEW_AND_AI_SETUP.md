@@ -336,17 +336,17 @@ Rather than streaming unstructured text responses, the LLM outputs structured JS
 Cross-border e-commerce involves sensitive personal and financial data. Lambano Connect enforces rigorous privacy safeguards:
 
 - **Zero PII in LLM Prompts**: Customer full names, telephone numbers, residential street addresses, GPS coordinates, and Mobile Money payment transaction screenshots are **strictly stripped** before prompts are transmitted to the inference model. Prompts only receive pseudonymized order numbers (`LAM-YYYY-NNNN`), product URLs, parcel categories, and integer weights.
-- **EU Paris Model Endpoints Only**: All inference requests are legally and physically constrained to European Union data centers in Paris with Zero Data Retention (ZDR) agreements:
-  - **Mistral AI**: Paris endpoints (`mistral-large-latest`, `codestral-latest`).
+- **EU Paris Model Endpoints Only**: All inference requests are constrained to the approved Paris endpoints with Zero Data Retention (ZDR) agreements:
+  - **Mistral AI**: Approved API endpoint.
   - **Google Cloud Vertex AI**: Region `europe-west9` (Paris).
-  - **AWS Bedrock**: Region `eu-west-3` (Paris).
+  - **AWS Bedrock**: Disabled until a model supports inference strictly within Paris; the current EU geographic profile can route requests to other EU regions.
 - No customer data is ever retained or utilized for model training.
 
 ---
 
 ## 4. Developer MCP Configuration & Selection Rationale
 
-To empower software engineers developing Lambano Connect with Claude Code CLI, the root configuration `.mcp.json` registers 4 specialized Model Context Protocol (MCP) servers:
+To empower software engineers developing Lambano Connect with Claude Code CLI, the root configuration `.mcp.json` registers 6 specialized Model Context Protocol (MCP) servers:
 
 ```json
 {
@@ -377,6 +377,16 @@ To empower software engineers developing Lambano Connect with Claude Code CLI, t
       "type": "stdio",
       "command": "npx",
       "args": ["-y", "@modelcontextprotocol/server-puppeteer"]
+    },
+    "next-devtools": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "next-devtools-mcp@latest"]
+    },
+    "playwright": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest", "--headless"]
     }
   }
 }
@@ -425,14 +435,30 @@ To empower software engineers developing Lambano Connect with Claude Code CLI, t
 - **Anti-Hallucination Advantage**:
   - Validates that CSS selectors and scraping logic work reliably against fully hydrated client-side web applications.
 
+#### 5. `next-devtools` MCP Server (`next-devtools-mcp`)
+
+- **Transport & Command**: Stdio via `npx -y next-devtools-mcp@latest`.
+- **Engineering Necessity**:
+  - Connects the coding agent to the running Next.js development server for route inspection, runtime diagnostics, and framework-specific tooling.
+  - Requires the local Next.js development server to be running before its tools can inspect the application.
+
+#### 6. `playwright` MCP Server (`@playwright/mcp`)
+
+- **Transport & Command**: Stdio via `npx -y @playwright/mcp@latest --headless`.
+- **Engineering Necessity**:
+  - Provides browser automation for checking local pages and user flows in a headless browser.
+  - Runs without sharing personal browser state or credentials.
+
 ### Comparison Matrix: Developer MCP Servers
 
-| MCP Server      | Binary & Protocol | Primary Scope                              | Upstream Dependencies       | Key Engineering Advantage                                                  |
-| :-------------- | :---------------- | :----------------------------------------- | :-------------------------- | :------------------------------------------------------------------------- |
-| **`postgres`**  | `npx` (stdio)     | Relational DB inspection & query testing   | PostgreSQL 16 / Neon        | Direct schema grounding; eliminates SQL & migration hallucinations.        |
-| **`github`**    | `npx` (stdio)     | Issue tracking, sprint management & PRs    | GitHub REST / GraphQL API   | Synchronizes development with the 90-day FinOps sprint roadmap.            |
-| **`fetch`**     | `uvx` (stdio)     | Fast static HTML & API documentation       | Python / `uv` runner        | Ultra-fast HTML-to-markdown conversion for merchant microdata & docs.      |
-| **`puppeteer`** | `npx` (stdio)     | Dynamic SPA scraping & 360px visual audits | Node.js / Headless Chromium | Renders client-hydrated SPAs (Shein/TikTok) & captures mobile screenshots. |
+| MCP Server          | Binary & Protocol | Primary Scope                              | Upstream Dependencies              | Key Engineering Advantage                                                  |
+| :------------------ | :---------------- | :----------------------------------------- | :--------------------------------- | :------------------------------------------------------------------------- |
+| **`postgres`**      | `npx` (stdio)     | Relational DB inspection & query testing   | PostgreSQL 16 / Neon               | Direct schema grounding; eliminates SQL & migration hallucinations.        |
+| **`github`**        | `npx` (stdio)     | Issue tracking, sprint management & PRs    | GitHub REST / GraphQL API          | Synchronizes development with the 90-day FinOps sprint roadmap.            |
+| **`fetch`**         | `uvx` (stdio)     | Fast static HTML & API documentation       | Python / `uv` runner               | Ultra-fast HTML-to-markdown conversion for merchant microdata & docs.      |
+| **`puppeteer`**     | `npx` (stdio)     | Dynamic SPA scraping & 360px visual audits | Node.js / Headless Chromium        | Renders client-hydrated SPAs (Shein/TikTok) & captures mobile screenshots. |
+| **`next-devtools`** | `npx` (stdio)     | Next.js routes and runtime diagnostics     | Running Next.js development server | Inspects framework-specific routes and diagnostics during development.     |
+| **`playwright`**    | `npx` (stdio)     | Headless browser automation                | Node.js / Headless Chromium        | Verifies local browser flows without personal browser state.               |
 
 ---
 

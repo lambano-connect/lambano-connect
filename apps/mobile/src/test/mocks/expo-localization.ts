@@ -1,3 +1,3 @@
 export function getLocales() {
-  return [];
+  return [{ languageTag: "fr-FR" }];
 }

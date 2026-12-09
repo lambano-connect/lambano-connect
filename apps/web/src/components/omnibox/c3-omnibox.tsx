@@ -18,18 +18,24 @@ export interface C3OmniboxProps {
   initialQuery?: string;
   initialMarketplace?: string;
   initialReceptionMode?: ReceptionMode;
+  initialDestinationCity?: "LIBREVILLE" | "OWENDO" | "AKANDA";
   initialResult: OmniboxAssistantResult;
 }
+
+const DESTINATION_CITIES = ["LIBREVILLE", "OWENDO", "AKANDA"] as const;
+type DestinationCity = (typeof DESTINATION_CITIES)[number];
 
 export function C3Omnibox({
   initialQuery = "",
   initialMarketplace = "",
   initialReceptionMode = "RELAY_POINT",
+  initialDestinationCity = "LIBREVILLE",
   initialResult,
 }: C3OmniboxProps) {
   const [query, setQuery] = useState(initialQuery);
   const [marketplace, setMarketplace] = useState(initialMarketplace);
   const [receptionMode, setReceptionMode] = useState<ReceptionMode>(initialReceptionMode);
+  const [destinationCity, setDestinationCity] = useState<DestinationCity>(initialDestinationCity);
   const [result, setResult] = useState<OmniboxAssistantResult>(initialResult);
   const [loading, setLoading] = useState(false);
 
@@ -43,8 +49,15 @@ export function C3Omnibox({
         query,
         marketplace: marketplace || undefined,
         receptionMode,
+        destinationCity,
       });
       setResult(nextResult);
+      const params = new URLSearchParams();
+      if (query.trim()) params.set("q", query.trim());
+      if (marketplace) params.set("marketplace", marketplace);
+      params.set("receptionMode", receptionMode);
+      params.set("destinationCity", destinationCity);
+      window.history.replaceState(null, "", `/recherche?${params.toString()}`);
     } finally {
       setLoading(false);
     }
@@ -58,7 +71,13 @@ export function C3Omnibox({
         onSubmit={handleSubmit}
         className="space-y-3 rounded-2xl border border-[#E4E4E7] bg-[#F4F4F5] p-4"
       >
-        <div className="grid gap-3 sm:grid-cols-[1fr_180px_220px_auto]">
+        <div
+          className={
+            receptionMode === "HOME_DELIVERY_OWENDO_AKANDA"
+              ? "grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_160px_220px_180px_auto]"
+              : "grid gap-3 sm:grid-cols-[1fr_180px_220px_auto]"
+          }
+        >
           <div>
             <label
               htmlFor="search-query"
@@ -115,6 +134,14 @@ export function C3Omnibox({
                 const parsed = ReceptionModeSchema.safeParse(event.target.value);
                 if (parsed.success) {
                   setReceptionMode(parsed.data);
+                  if (
+                    parsed.data === "HOME_DELIVERY_OWENDO_AKANDA" &&
+                    destinationCity === "LIBREVILLE"
+                  ) {
+                    setDestinationCity("OWENDO");
+                  } else if (parsed.data !== "HOME_DELIVERY_OWENDO_AKANDA") {
+                    setDestinationCity("LIBREVILLE");
+                  }
                 }
               }}
               className="min-h-[44px] w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-[#09090B]"
@@ -126,6 +153,30 @@ export function C3Omnibox({
               ))}
             </select>
           </div>
+
+          {receptionMode === "HOME_DELIVERY_OWENDO_AKANDA" ? (
+            <div>
+              <label
+                htmlFor="omnibox-destination-city"
+                className="mb-1 block text-xs font-semibold text-[#09090B]"
+              >
+                Ville de livraison
+              </label>
+              <select
+                id="omnibox-destination-city"
+                name="destinationCity"
+                value={destinationCity}
+                onChange={(event) => {
+                  const city = DESTINATION_CITIES.find((value) => value === event.target.value);
+                  if (city) setDestinationCity(city);
+                }}
+                className="min-h-[44px] w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-[#09090B]"
+              >
+                <option value="OWENDO">Owendo</option>
+                <option value="AKANDA">Akanda</option>
+              </select>
+            </div>
+          ) : null}
 
           <div className="flex items-end">
             <Button type="submit" disabled={loading} className="w-full sm:w-auto">

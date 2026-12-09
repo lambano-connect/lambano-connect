@@ -69,14 +69,11 @@ export class PricingEngine {
     let billableWeightGrams = 0;
     let baseTransportEurCents = 0;
     let forwarderCostEurCents = 0;
-    let highValueThresholdEurCents = Number.POSITIVE_INFINITY;
-    let highValueSurchargeBp = 0;
-    let hasAppliedRule = false;
+    let highValueSurchargeEurCents = 0;
 
     for (const [category, rawGrams] of gramsByCategory.entries()) {
       if (rawGrams <= 0) continue;
       const rule = rulesByCategory.get(category) ?? fallbackRule;
-      hasAppliedRule = true;
       const step = Math.max(1, rule.weightStepGrams);
       const minBillable = Math.max(step, rule.minBillableWeightGrams);
       const categoryBillableGrams = Math.max(minBillable, Math.ceil(rawGrams / step) * step);
@@ -88,22 +85,18 @@ export class PricingEngine {
       forwarderCostEurCents += Math.round(
         (categoryBillableGrams * rule.forwarderCostPerKgEurCents) / 1000,
       );
-      highValueThresholdEurCents = Math.min(
-        highValueThresholdEurCents,
-        rule.highValueThresholdEurCents,
-      );
-      highValueSurchargeBp = Math.max(highValueSurchargeBp, rule.highValueSurchargeBp);
+      for (const item of input.items) {
+        if (
+          item.category === category &&
+          item.unitPriceEurCents > rule.highValueThresholdEurCents
+        ) {
+          highValueSurchargeEurCents +=
+            Math.round((item.unitPriceEurCents * rule.highValueSurchargeBp) / 10_000) *
+            item.quantity;
+        }
+      }
     }
-
-    if (!hasAppliedRule) {
-      highValueThresholdEurCents = fallbackRule.highValueThresholdEurCents;
-      highValueSurchargeBp = fallbackRule.highValueSurchargeBp;
-    }
-
-    const highValueSurchargeEurCents =
-      merchandiseTotalEurCents > highValueThresholdEurCents
-        ? Math.round((merchandiseTotalEurCents * highValueSurchargeBp) / 10_000)
-        : 0;
+    forwarderCostEurCents += highValueSurchargeEurCents;
     const transportFeeEurCents = baseTransportEurCents + highValueSurchargeEurCents;
 
     const commissionTiers = await this.repository.listActiveCommissionTiers();
@@ -156,7 +149,8 @@ export class PricingEngine {
     const estimatedMarginEurCents =
       serviceCommissionEurCents +
       handlingFeeEurCents +
-      (baseTransportEurCents - forwarderCostEurCents);
+      transportFeeEurCents -
+      forwarderCostEurCents;
 
     return {
       card,

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient, signOutSession } from "@/lib/auth-client";
+import { resetWebUser } from "@/lib/observability/posthog-web";
 
 type ClientAuthNavigationProps = {
   variant: "header" | "mobile";
@@ -68,6 +69,7 @@ export function ClientAuthNavigation({ variant }: ClientAuthNavigationProps) {
       return;
     }
 
+    resetWebUser();
     router.refresh();
   }
 
@@ -102,7 +104,7 @@ export function ClientAuthNavigation({ variant }: ClientAuthNavigationProps) {
         )}
       </button>
       {signOutError ? (
-        <span role="alert" className="sr-only">
+        <span role="alert" className="text-xs text-red-800">
           {signOutError}
         </span>
       ) : null}

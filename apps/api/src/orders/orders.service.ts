@@ -7,7 +7,6 @@ import {
   ORDER_STATUSES,
   type OrderStatus,
   OrderTrackingUiCardSchema,
-  scrubPiiText,
   WeightAnomalyAlertCardSchema,
 } from "@lambano/shared";
 import {
@@ -117,7 +116,7 @@ export class OrderService {
     const timeline = history.map((entry) => ({
       fromStatus: entry.fromStatus,
       toStatus: entry.toStatus,
-      note: entry.note ? scrubPiiText(entry.note) : null,
+      note: null,
       createdAt: entry.createdAt.toISOString(),
     }));
 
@@ -145,18 +144,28 @@ export class OrderService {
     const thresholdPercent = this.anomalyConfig.varianceThresholdPercent;
 
     let deltaPercent: number | null = null;
+    let rawDeltaPercent: number | null = null;
     if (typeof baselineGrams === "number" && baselineGrams > 0) {
-      deltaPercent = Math.round(
-        (Math.abs(declaredWeightGrams - baselineGrams) / baselineGrams) * 100,
-      );
+      rawDeltaPercent = (Math.abs(declaredWeightGrams - baselineGrams) / baselineGrams) * 100;
+      deltaPercent = Math.round(rawDeltaPercent);
     }
 
     const outOfCategoryBounds =
       declaredWeightGrams < bounds.minGrams || declaredWeightGrams > bounds.maxGrams;
-    const exceedsThreshold = deltaPercent !== null && deltaPercent > thresholdPercent;
+    const exceedsThreshold = rawDeltaPercent !== null && rawDeltaPercent > thresholdPercent;
+    const estimatedWeightGrams = order?.estimatedWeightGrams;
+    const verifiedWeightGrams = shipment?.verifiedWeightGrams ?? order?.actualWeightGrams;
+    const verifiedWeightExceedsEstimate =
+      typeof estimatedWeightGrams === "number" &&
+      estimatedWeightGrams > 0 &&
+      typeof verifiedWeightGrams === "number" &&
+      verifiedWeightGrams > estimatedWeightGrams &&
+      ((verifiedWeightGrams - estimatedWeightGrams) / estimatedWeightGrams) * 100 >
+        thresholdPercent;
+    const hasAnomaly = outOfCategoryBounds || exceedsThreshold || verifiedWeightExceedsEstimate;
 
     let recommendationFr: string;
-    if (outOfCategoryBounds || exceedsThreshold) {
+    if (hasAnomaly) {
       const detailParts: string[] = [];
       if (outOfCategoryBounds) {
         detailParts.push(`hors bornes ${category} (${bounds.minGrams}–${bounds.maxGrams} g)`);
@@ -164,6 +173,14 @@ export class OrderService {
       if (exceedsThreshold && baselineGrams !== undefined && deltaPercent !== null) {
         detailParts.push(
           `écart de ${deltaPercent} % par rapport à la référence (${baselineGrams} g, seuil ${thresholdPercent} %)`,
+        );
+      }
+      if (verifiedWeightExceedsEstimate && estimatedWeightGrams && verifiedWeightGrams) {
+        const measuredDeltaPercent = Math.round(
+          ((verifiedWeightGrams - estimatedWeightGrams) / estimatedWeightGrams) * 100,
+        );
+        detailParts.push(
+          `poids vérifié supérieur de ${measuredDeltaPercent} % au poids estimé (${estimatedWeightGrams} g → ${verifiedWeightGrams} g)`,
         );
       }
       recommendationFr = `Anomalie de poids détectée (${detailParts.join(" ; ")}). Contrôler la pesée France (A2/O1) et déclencher WEIGHT_TOPUP_REQUESTED si l'écart dépasse ${thresholdPercent} %.`;

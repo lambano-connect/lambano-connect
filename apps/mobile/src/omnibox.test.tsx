@@ -105,6 +105,32 @@ describe("@lambano/mobile — Omnibox C3 & Generative UI (#17)", () => {
     expect(fallbackRes.cards).toHaveLength(1);
   });
 
+  it("transmet la ville choisie pour la livraison Owendo/Akanda", async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => {
+      return new Response(JSON.stringify({ mode: "ai_assisted", cards: [] }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+
+    await queryOmniboxAssistant(
+      {
+        query: "robe",
+        receptionMode: "HOME_DELIVERY_OWENDO_AKANDA",
+        destinationCity: "AKANDA",
+      },
+      {
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+        baseUrl: "http://localhost:4000",
+      },
+    );
+
+    expect(JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body))).toMatchObject({
+      destinationCity: "AKANDA",
+      receptionMode: "HOME_DELIVERY_OWENDO_AKANDA",
+    });
+  });
+
   it("rend les 4 cartes AiUiCards et BoutiqueSearchScreen C3 conformes 360px & >= 44px", () => {
     const cards: AiUiCardPayload[] = [
       {

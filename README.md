@@ -65,7 +65,8 @@ Next.js DevTools et Playwright. Claude Code et Copilot dans VS Code peuvent lire
 de workspace ; dans VS Code, activez `chat.mcp.workspaceRootConfig.enabled` si l'option
 workspace `.mcp.json` n'est pas proposée dans les personnalisations MCP.
 
-Les serveurs démarrent avec `npx` au premier usage. Il faut Node.js et `npx` disponibles.
+Les serveurs Node.js démarrent avec `npx` au premier usage ; le serveur `fetch` nécessite
+`uvx` (fourni par `uv`). Il faut donc Node.js avec `npx`, ainsi que `uv` avec `uvx`.
 Next.js DevTools nécessite le serveur de développement Next.js lancé ; Playwright démarre
 son navigateur en mode headless. Pour vérifier leur connexion, redémarrez ou rechargez la
 configuration MCP dans votre client et demandez à l'agent de lister les routes Next ou
@@ -82,7 +83,7 @@ docker run -d --name lambano-postgres \
 docker run -d --name lambano-redis -p 6379:6379 redis:7-alpine
 ```
 
-Appliquer ensuite les migrations Drizzle (une fois générées dans `apps/api/drizzle/`) :
+Appliquer ensuite les migrations Drizzle (une fois générées dans `apps/api/drizzle/`). Elles initialisent aussi, sans écraser les tarifs existants, la route FR → GA par défaut, ses règles et les paliers de commission :
 
 ```bash
 set -a && source apps/api/.env && set +a

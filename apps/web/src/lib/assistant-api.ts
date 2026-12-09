@@ -33,6 +33,7 @@ export interface OmniboxAssistantResult {
 export interface AssistantApiDeps {
   fetchImpl?: typeof fetch;
   baseUrl?: string;
+  cookieHeader?: string;
 }
 
 function validateCardList(rawCards: unknown): AiUiCardPayload[] {
@@ -55,6 +56,11 @@ export async function queryOmniboxAssistant(
 ): Promise<OmniboxAssistantResult> {
   const fetchImpl = deps.fetchImpl ?? fetch;
   const baseUrl = (deps.baseUrl ?? resolveInternalApiUrl()).replace(/\/+$/, "");
+  const assistantUrl = deps.baseUrl
+    ? `${baseUrl}/assistant/query`
+    : deps.cookieHeader
+      ? `${baseUrl}/assistant/query`
+      : "/api/assistant/query";
   const trimmed = input.query.trim();
   const classified = classifyOmniboxInput(trimmed);
   const parsedMarketplace = input.marketplace
@@ -87,11 +93,12 @@ export async function queryOmniboxAssistant(
   }
 
   try {
-    const response = await fetchImpl(`${baseUrl}/assistant/query`, {
+    const response = await fetchImpl(assistantUrl, {
       method: "POST",
       headers: {
         "content-type": "application/json",
         accept: "application/json",
+        ...(deps.cookieHeader ? { cookie: deps.cookieHeader } : {}),
       },
       credentials: "include",
       body: JSON.stringify({

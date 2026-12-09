@@ -29,6 +29,7 @@ import { OrderService } from "../orders/orders.service.js";
 import { PricingEngine } from "../pricing/pricing.engine.js";
 import { EuLlmClient } from "./eu-llm.client.js";
 import { EU_LLM_CONFIG_TOKEN, type EuLlmConfig } from "./eu-llm.config.js";
+import { containsLikelyIdentityOrAddress } from "./privacy.js";
 
 export const OmniboxQueryRequestSchema = z.object({
   input: z.string().trim().min(1, "Saisis un lien produit ou une recherche.").max(1000),
@@ -167,7 +168,20 @@ export class AssistantService {
       };
     }
 
+    if (containsLikelyIdentityOrAddress(classified.query)) {
+      return {
+        mode: "manual_fallback",
+        llmCalled: false,
+        aiEnabled: this.llmClient.isAvailable(),
+        manualFallbackRecommended: true,
+        messageFr:
+          "Pour protéger tes données personnelles, ne saisis pas de nom ni d'adresse dans la recherche. Colle un lien produit ou une description sans données personnelles.",
+        cards: [],
+      };
+    }
+
     const scrubbedQuery = scrubPiiText(classified.query).trim();
+    const catalogQuery = scrubbedQuery.slice(0, 200);
     const detectedOrderNumber = extractOrderNumberFromText(scrubbedQuery);
     const detectedMaxPriceFcfa = extractMaxPriceFcfaFromText(scrubbedQuery);
 
@@ -202,7 +216,7 @@ export class AssistantService {
           };
         }
 
-        const searchTerms = intent.keywords?.trim() || scrubbedQuery;
+        const searchTerms = (intent.keywords?.trim() || catalogQuery).slice(0, 200);
         const items =
           searchTerms.length >= 2
             ? await this.catalogService.searchCatalog({
@@ -299,9 +313,9 @@ export class AssistantService {
     }
 
     const fallbackItems =
-      scrubbedQuery.length >= 2
+      catalogQuery.length >= 2
         ? await this.catalogService.searchCatalog({
-            query: scrubbedQuery,
+            query: catalogQuery,
             marketplace: body.marketplace,
             maxPriceFcfa: detectedMaxPriceFcfa,
             limit: 6,

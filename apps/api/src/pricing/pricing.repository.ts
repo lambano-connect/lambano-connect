@@ -1,5 +1,5 @@
 import { type ParcelCategory, ParcelCategorySchema } from "@lambano/shared";
-import { and, asc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { Database } from "../db/index.js";
 import { commissionTiers, tariffRoutes, tariffRules } from "../db/schema.js";
 import type {
@@ -124,14 +124,7 @@ export class InMemoryPricingRepository implements PricingRepository {
 }
 
 export class DrizzlePricingRepository implements PricingRepository {
-  private readonly fallback: InMemoryPricingRepository;
-
-  constructor(
-    private readonly db: Database,
-    config: PricingConfig,
-  ) {
-    this.fallback = new InMemoryPricingRepository(config);
-  }
+  constructor(private readonly db: Database) {}
 
   async findActiveRoute(params: {
     originCountry: string;
@@ -141,18 +134,9 @@ export class DrizzlePricingRepository implements PricingRepository {
     const rows = await this.db
       .select()
       .from(tariffRoutes)
-      .where(
-        and(
-          eq(tariffRoutes.active, true),
-          eq(tariffRoutes.originCountry, params.originCountry.toUpperCase()),
-        ),
-      );
+      .where(eq(tariffRoutes.originCountry, params.originCountry.toUpperCase()));
 
-    if (rows.length === 0) {
-      return this.fallback.findActiveRoute(params);
-    }
-
-    const mapped = rows.map(mapRouteRow);
+    const mapped = rows.map(mapRouteRow).filter((route) => route.active);
     if (params.destinationZone) {
       const zoneMatch = mapped.find(
         (route) => route.destinationZone.toUpperCase() === params.destinationZone?.toUpperCase(),
@@ -168,23 +152,15 @@ export class DrizzlePricingRepository implements PricingRepository {
   async listRulesForRoute(routeId: string): Promise<TariffRuleRecord[]> {
     const rows = await this.db.select().from(tariffRules).where(eq(tariffRules.routeId, routeId));
 
-    const mapped = rows.map(mapRuleRow).filter((rule): rule is TariffRuleRecord => rule !== null);
-    if (mapped.length === 0) {
-      return this.fallback.listRulesForRoute(routeId);
-    }
-    return mapped;
+    return rows.map(mapRuleRow).filter((rule): rule is TariffRuleRecord => rule !== null);
   }
 
   async listActiveCommissionTiers(): Promise<CommissionTierRecord[]> {
-    const rows = await this.db
-      .select()
-      .from(commissionTiers)
-      .where(eq(commissionTiers.active, true))
-      .orderBy(asc(commissionTiers.minAmountEurCents));
+    const rows = await this.db.select().from(commissionTiers);
 
-    if (rows.length === 0) {
-      return this.fallback.listActiveCommissionTiers();
-    }
-    return rows.map(mapTierRow);
+    return rows
+      .map(mapTierRow)
+      .filter((tier) => tier.active)
+      .sort((a, b) => a.minAmountEurCents - b.minAmountEurCents);
   }
 }
