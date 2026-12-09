@@ -14,6 +14,12 @@ export interface LocalCartState {
   updatedAt: string;
 }
 
+export interface QuotedProductOptions {
+  receptionMode: ReceptionMode;
+  size?: string;
+  color?: string;
+}
+
 export function createEmptyLocalCart(): LocalCartState {
   return {
     receptionMode: "RELAY_POINT",
@@ -95,18 +101,36 @@ export function addQuotedProductToCart(
   state: LocalCartState,
   product: CatalogProduct,
   quantity: number,
+  options: QuotedProductOptions,
 ): LocalCartState {
-  const size = product.sizes[0];
-  const color = product.colors[0];
-  return addOrIncrementCartItem(state, {
-    id: `${product.id}-${size || "std"}-${color || "std"}`,
-    catalogProductId: product.id,
-    sourceUrl: product.sourceUrl,
-    title: product.title,
-    quantity,
-    ...(size ? { size } : {}),
-    ...(color ? { color } : {}),
-    unitPriceEurCents: product.merchantPriceEurCents,
-    estimatedWeightGrams: product.estimatedWeightGrams,
-  });
+  const size = options.size ?? (product.sizes.length === 1 ? product.sizes[0] : undefined);
+  const color = options.color ?? (product.colors.length === 1 ? product.colors[0] : undefined);
+
+  if (product.sizes.length > 1 && !size) {
+    throw new Error("Choisis une taille avant d'ajouter l'article au panier.");
+  }
+  if (product.colors.length > 1 && !color) {
+    throw new Error("Choisis une couleur avant d'ajouter l'article au panier.");
+  }
+  if (size && !product.sizes.includes(size)) {
+    throw new Error("La taille sélectionnée n'est pas disponible pour cet article.");
+  }
+  if (color && !product.colors.includes(color)) {
+    throw new Error("La couleur sélectionnée n'est pas disponible pour cet article.");
+  }
+
+  return addOrIncrementCartItem(
+    { ...state, receptionMode: options.receptionMode },
+    {
+      id: `${product.id}-${size || "std"}-${color || "std"}`,
+      catalogProductId: product.id,
+      sourceUrl: product.sourceUrl,
+      title: product.title,
+      quantity,
+      ...(size ? { size } : {}),
+      ...(color ? { color } : {}),
+      unitPriceEurCents: product.merchantPriceEurCents,
+      estimatedWeightGrams: product.estimatedWeightGrams,
+    },
+  );
 }

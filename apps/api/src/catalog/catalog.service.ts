@@ -17,7 +17,7 @@ import {
 } from "@lambano/shared";
 import { BadRequestException, Inject, Injectable, Logger, Optional } from "@nestjs/common";
 import { type McpContext, Tool } from "@nestjs/mcp";
-import { and, eq, ilike, or, sql } from "drizzle-orm";
+import { and, eq, or, sql } from "drizzle-orm";
 import { DB_TOKEN } from "../db/database.module.js";
 import type { Database } from "../db/index.js";
 import { catalogProducts } from "../db/schema.js";
@@ -43,6 +43,9 @@ const DEFAULT_SEARCH_MARKETPLACES: readonly MarketplaceSource[] = [
   "AMAZON",
   "TIKTOK_SHOP",
 ];
+
+const ACCENT_FOLD_SOURCE = "àáâãäåçèéêëìíîïñòóôõöùúûüýÿ";
+const ACCENT_FOLD_TARGET = "aaaaaaceeeeiiiinooooouuuuyy";
 
 function normalizeSearchText(value: string): string {
   return value
@@ -254,15 +257,15 @@ export class CatalogService {
         .split(/\s+/)
         .filter((token) => token.length >= 2);
       if (tokens.length > 0) {
+        const searchableText = sql`translate(
+          lower(concat_ws(' ', ${catalogProducts.title}, ${catalogProducts.marketplace}, ${catalogProducts.categorySlug}, ${catalogProducts.colors}::text)),
+          ${ACCENT_FOLD_SOURCE},
+          ${ACCENT_FOLD_TARGET}
+        )`;
         const textCondition = or(
-          ...tokens.flatMap((token) => {
+          ...tokens.map((token) => {
             const pattern = `%${token}%`;
-            return [
-              ilike(catalogProducts.title, pattern),
-              ilike(catalogProducts.marketplace, pattern),
-              ilike(catalogProducts.categorySlug, pattern),
-              sql`${catalogProducts.colors}::text ILIKE ${pattern}`,
-            ];
+            return sql`${searchableText} LIKE ${pattern}`;
           }),
         );
         if (textCondition) conditions.push(textCondition);

@@ -3,6 +3,7 @@
 import { type AiUiCardPayload, RECEPTION_MODE_LABELS } from "@lambano/shared";
 import { AlertTriangle, Calculator, PackageCheck } from "lucide-react";
 import Link from "next/link";
+import { type MouseEvent, useState } from "react";
 import { ProductCard } from "@/components/catalog/product-card";
 import { Button } from "@/components/ui/button";
 import { QuoteLine } from "@/components/ui/quote-line";
@@ -15,6 +16,16 @@ export interface AiUiCardsProps {
 }
 
 export function AiUiCards({ cards }: AiUiCardsProps) {
+  const [selectedVariant, setSelectedVariant] = useState({
+    productId: "",
+    size: "",
+    color: "",
+  });
+  const [quoteActionError, setQuoteActionError] = useState<{
+    productId: string;
+    message: string;
+  } | null>(null);
+
   if (cards.length === 0) {
     return null;
   }
@@ -25,12 +36,68 @@ export function AiUiCards({ cards }: AiUiCardsProps) {
   );
   const nonProductCards = cards.filter((card) => card.cardType !== "product_card");
   const quotedProduct = productCards[0]?.product;
+  const selectedSize = selectedVariant.productId === quotedProduct?.id ? selectedVariant.size : "";
+  const selectedColor =
+    selectedVariant.productId === quotedProduct?.id ? selectedVariant.color : "";
+  const currentQuoteActionError =
+    quoteActionError && quoteActionError.productId === quotedProduct?.id
+      ? quoteActionError.message
+      : null;
 
-  function preserveQuotedProductInCart(quantity: number) {
-    if (!quotedProduct) return;
-    const current = parseStoredCart(window.localStorage.getItem(CART_STORAGE_KEY));
-    const next = addQuotedProductToCart(current, quotedProduct, quantity);
-    window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(next));
+  function preserveQuotedProductInCart(
+    event: MouseEvent<HTMLAnchorElement>,
+    quantity: number,
+    receptionMode: Extract<
+      AiUiCardPayload,
+      { cardType: "provisional_quote_card" }
+    >["receptionMode"],
+  ) {
+    if (!quotedProduct) {
+      event.preventDefault();
+      return;
+    }
+
+    const size =
+      selectedSize || (quotedProduct.sizes.length === 1 ? quotedProduct.sizes[0] : undefined);
+    const color =
+      selectedColor || (quotedProduct.colors.length === 1 ? quotedProduct.colors[0] : undefined);
+    if (quotedProduct.sizes.length > 1 && !size) {
+      event.preventDefault();
+      setQuoteActionError({
+        productId: quotedProduct.id,
+        message: "Choisis une taille avant de continuer.",
+      });
+      return;
+    }
+    if (quotedProduct.colors.length > 1 && !color) {
+      event.preventDefault();
+      setQuoteActionError({
+        productId: quotedProduct.id,
+        message: "Choisis une couleur avant de continuer.",
+      });
+      return;
+    }
+
+    try {
+      const current = parseStoredCart(window.localStorage.getItem(CART_STORAGE_KEY));
+      const next = addQuotedProductToCart(current, quotedProduct, quantity, {
+        receptionMode,
+        ...(size ? { size } : {}),
+        ...(color ? { color } : {}),
+      });
+      window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(next));
+      setQuoteActionError(null);
+    } catch (error) {
+      if (!(error instanceof DOMException)) {
+        throw error;
+      }
+      event.preventDefault();
+      setQuoteActionError({
+        productId: quotedProduct.id,
+        message:
+          "Impossible d'enregistrer le panier sur cet appareil. Vérifie les réglages de stockage puis réessaie.",
+      });
+    }
   }
 
   return (
@@ -103,13 +170,78 @@ export function AiUiCards({ cards }: AiUiCardsProps) {
                 {card.disclaimerFr} Le transport est aux risques et périls du client.
               </p>
 
+              {quotedProduct &&
+              (quotedProduct.sizes.length > 1 || quotedProduct.colors.length > 1) ? (
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {quotedProduct.sizes.length > 1 ? (
+                    <label className="space-y-1 text-sm font-medium text-[#09090B]">
+                      Taille
+                      <select
+                        aria-label="Taille"
+                        aria-invalid={Boolean(currentQuoteActionError?.includes("taille"))}
+                        value={selectedSize}
+                        onChange={(event) => {
+                          setSelectedVariant({
+                            productId: quotedProduct.id,
+                            size: event.target.value,
+                            color: selectedColor,
+                          });
+                          setQuoteActionError(null);
+                        }}
+                        className="min-h-[44px] w-full rounded-lg border border-zinc-300 bg-white px-3 py-2"
+                      >
+                        <option value="">Choisir une taille</option>
+                        {quotedProduct.sizes.map((size) => (
+                          <option key={size} value={size}>
+                            {size}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : null}
+                  {quotedProduct.colors.length > 1 ? (
+                    <label className="space-y-1 text-sm font-medium text-[#09090B]">
+                      Couleur
+                      <select
+                        aria-label="Couleur"
+                        aria-invalid={Boolean(currentQuoteActionError?.includes("couleur"))}
+                        value={selectedColor}
+                        onChange={(event) => {
+                          setSelectedVariant({
+                            productId: quotedProduct.id,
+                            size: selectedSize,
+                            color: event.target.value,
+                          });
+                          setQuoteActionError(null);
+                        }}
+                        className="min-h-[44px] w-full rounded-lg border border-zinc-300 bg-white px-3 py-2"
+                      >
+                        <option value="">Choisir une couleur</option>
+                        {quotedProduct.colors.map((color) => (
+                          <option key={color} value={color}>
+                            {color}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : null}
+                </div>
+              ) : null}
+              {currentQuoteActionError ? (
+                <p role="alert" className="mt-3 text-sm text-red-800">
+                  {currentQuoteActionError}
+                </p>
+              ) : null}
+
               <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
                 {quotedProduct ? (
                   <>
                     <Button asChild className="sm:flex-1">
                       <Link
                         href="/connexion?next=/panier"
-                        onClick={() => preserveQuotedProductInCart(quotedQuantity)}
+                        onClick={(event) =>
+                          preserveQuotedProductInCart(event, quotedQuantity, card.receptionMode)
+                        }
                       >
                         Valider et commander
                       </Link>
@@ -117,7 +249,9 @@ export function AiUiCards({ cards }: AiUiCardsProps) {
                     <Button variant="outline" asChild className="sm:flex-1">
                       <Link
                         href="/panier"
-                        onClick={() => preserveQuotedProductInCart(quotedQuantity)}
+                        onClick={(event) =>
+                          preserveQuotedProductInCart(event, quotedQuantity, card.receptionMode)
+                        }
                       >
                         Voir ton panier
                       </Link>

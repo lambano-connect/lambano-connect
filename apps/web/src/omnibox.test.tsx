@@ -110,15 +110,30 @@ describe("@lambano/web — Omnibox C3 & Generative UI (#17)", () => {
     );
   });
 
-  it("adds the product and quantity represented by a quote to the cart", () => {
-    const nextCart = addQuotedProductToCart(createEmptyLocalCart(), SAMPLE_PRODUCT, 3);
+  it("adds the selected product variant, quantity, and quote reception mode to the cart", () => {
+    const nextCart = addQuotedProductToCart(createEmptyLocalCart(), SAMPLE_PRODUCT, 3, {
+      receptionMode: "HOME_DELIVERY_LBV",
+      size: "S",
+      color: "Noir",
+    });
     expect(nextCart.items).toHaveLength(1);
+    expect(nextCart.receptionMode).toBe("HOME_DELIVERY_LBV");
     expect(nextCart.items[0]).toMatchObject({
       catalogProductId: SAMPLE_PRODUCT.id,
       title: SAMPLE_PRODUCT.title,
       quantity: 3,
+      size: "S",
+      color: "Noir",
       unitPriceEurCents: SAMPLE_PRODUCT.merchantPriceEurCents,
     });
+  });
+
+  it("requires an explicit variant when the quoted product has multiple sizes", () => {
+    expect(() =>
+      addQuotedProductToCart(createEmptyLocalCart(), SAMPLE_PRODUCT, 1, {
+        receptionMode: "RELAY_POINT",
+      }),
+    ).toThrow("Choisis une taille");
   });
 
   it("bascule vers la recherche catalogue déterministe si /assistant/query est indisponible (AC4)", async () => {
@@ -245,6 +260,8 @@ describe("@lambano/web — Omnibox C3 & Generative UI (#17)", () => {
 
     const cardsHtml = renderToStaticMarkup(React.createElement(AiUiCards, { cards }));
     expect(cardsHtml).toContain("Pré-devis provisoire tout compris");
+    expect(cardsHtml).toContain('aria-label="Taille"');
+    expect(cardsHtml).toContain("Choisir une taille");
     expect(cardsHtml).toContain("31\u202f978\u00a0FCFA");
     expect(cardsHtml).toContain("48,75\u00a0€");
     expect(cardsHtml).toContain("LAM-2026-0042");
