@@ -10,6 +10,7 @@ export default defineConfig({
         __dirname,
         "./src/test/mocks/react-native-safe-area-context.tsx",
       ),
+      "expo-localization": path.resolve(__dirname, "./src/test/mocks/expo-localization.ts"),
       "expo-router": path.resolve(__dirname, "./src/test/mocks/expo-router.tsx"),
       "expo-secure-store": path.resolve(__dirname, "./src/test/mocks/expo-secure-store.ts"),
       "expo-status-bar": path.resolve(__dirname, "./src/test/mocks/expo-status-bar.tsx"),

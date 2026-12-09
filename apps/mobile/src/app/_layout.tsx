@@ -3,11 +3,13 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
+import { I18nextProvider, useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/ui/button";
 import { ErrorState, LoadingState } from "@/components/ui/screen-state";
 import { AuthSessionProvider, useAuthSession } from "@/lib/auth-context";
+import i18n from "@/lib/i18n";
 import {
   captureMobileException,
   initMobileSentry,
@@ -27,8 +29,8 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => voi
     <SafeAreaProvider>
       <SafeAreaView className="flex-1 justify-center bg-white px-5">
         <ErrorState
-          title="Incident technique"
-          message="Une erreur inattendue est survenue. Aucune donnée personnelle n'a été transmise."
+          title={i18n.t("mobile.error.unexpectedTitle")}
+          message={i18n.t("mobile.error.unexpectedMessage")}
           onRetry={retry}
         />
       </SafeAreaView>
@@ -37,6 +39,7 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => voi
 }
 
 export function RootNavigationGate() {
+  const { t } = useTranslation();
   const router = useRouter();
   const segments = useSegments();
   const {
@@ -89,7 +92,7 @@ export function RootNavigationGate() {
   if (status === "loading") {
     return (
       <SafeAreaView className="flex-1 justify-center bg-white px-5">
-        <LoadingState label="Préparation de ton espace Lambano Connect..." />
+        <LoadingState label={t("mobile.loading.preparingWorkspace")} />
       </SafeAreaView>
     );
   }
@@ -98,14 +101,14 @@ export function RootNavigationGate() {
     return (
       <SafeAreaView className="flex-1 justify-center gap-4 bg-white px-5">
         <ErrorState
-          title="Session temporairement indisponible"
-          message={error ?? "Impossible de vérifier ta session sur ce réseau."}
+          title={t("mobile.network.sessionUnavailable")}
+          message={error ?? t("mobile.network.unableToVerifySession")}
           onRetry={() => {
             void refreshSession();
           }}
         />
         <Button variant="outline" onPress={continueAsGuest}>
-          <Text className="text-sm font-semibold text-[#09090B]">Continuer vers la boutique</Text>
+          <Text className="text-sm font-semibold text-[#09090B]">{t("common.continueToShop")}</Text>
         </Button>
       </SafeAreaView>
     );
@@ -129,10 +132,12 @@ function RootLayout() {
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
-        <AuthSessionProvider>
-          <StatusBar style="dark" />
-          <RootNavigationGate />
-        </AuthSessionProvider>
+        <I18nextProvider i18n={i18n}>
+          <AuthSessionProvider>
+            <StatusBar style="dark" />
+            <RootNavigationGate />
+          </AuthSessionProvider>
+        </I18nextProvider>
       </QueryClientProvider>
     </SafeAreaProvider>
   );

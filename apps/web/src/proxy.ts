@@ -120,6 +120,6 @@ export async function handleAdminMiddleware(
   return NextResponse.next();
 }
 
-export function middleware(request: NextRequest): Promise<NextResponse> {
+export function proxy(request: NextRequest): Promise<NextResponse> {
   return handleAdminMiddleware(request);
 }

@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { ConfigModule } from "@nestjs/config";
 import { APP_FILTER, APP_GUARD } from "@nestjs/core";
 import { McpModule } from "@nestjs/mcp";
 import { AdminModule } from "./admin/admin.module.js";
@@ -8,6 +9,7 @@ import { AuthModule } from "./auth/auth.module.js";
 import { RolesGuard } from "./auth/roles.guard.js";
 import { CatalogModule } from "./catalog/catalog.module.js";
 import { DatabaseModule } from "./db/database.module.js";
+import { API_ENV_FILE_PATHS } from "./env.js";
 import { HealthController } from "./health.controller.js";
 import { LogisticsModule } from "./logistics/logistics.module.js";
 import { resolveMcpAllowedOrigins } from "./mcp/mcp.config.js";
@@ -21,6 +23,10 @@ import { UploadsModule } from "./uploads/uploads.module.js";
 
 @Module({
   imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      envFilePath: [...API_ENV_FILE_PATHS],
+    }),
     ObservabilityModule,
     DatabaseModule,
     AuthModule,

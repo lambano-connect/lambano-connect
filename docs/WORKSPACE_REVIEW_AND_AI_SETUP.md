@@ -10,7 +10,7 @@ To deliver this mission reliably and at scale, the Lambano Connect codebase is a
 lambano-connect/
 ├── apps/
 │   ├── api/          # Backend modular monolith (NestJS v12.5, NodeAdapter, Drizzle ORM)
-│   ├── web/          # Customer web app & admin portal (Next.js 15.5 App Router, Tailwind v4)
+│   ├── web/          # Customer web app & admin portal (Next.js 16.5 App Router, Tailwind v4)
 │   └── mobile/       # Cross-platform mobile app (Expo SDK 58, React Native 0.88, NativeWind v4)
 ├── packages/
 │   └── shared/       # Core domain contracts, money math, Zod schemas, 10-state machine, MCP contracts
@@ -32,7 +32,7 @@ lambano-connect/
    }
    ```
 
-   This strict pinning prevents React version drift between Next.js 15.5 and Expo SDK 58 / React Native 0.88.
+   This strict pinning prevents React version drift between Next.js 16.5 and Expo SDK 58 / React Native 0.88.
 
 2. **Turborepo Pipeline Configuration (`turbo.json`)**:
    Turborepo orchestrates build, lint, typecheck, and test tasks across all workspaces with optimal caching and topological dependency resolution:
@@ -135,7 +135,7 @@ Authentication is implemented via **Better-Auth v1.7.22** coupled with the Drizz
 
 ### 2.2 Web Application (`apps/web`)
 
-The web client `@lambano/web` is developed with **Next.js 15.5.29** utilizing the modern App Router architecture on **React 19.3.1**.
+The web client `@lambano/web` is developed with **Next.js 16.5.0** utilizing the modern App Router architecture on **React 19.3.1**.
 
 1. **Styling & Primitive System**:
    - Built on **Tailwind CSS v4** (`@tailwindcss/postcss`), delivering lightning-fast CSS builds without legacy PostCSS overhead.
@@ -346,7 +346,7 @@ Cross-border e-commerce involves sensitive personal and financial data. Lambano 
 
 ## 4. Developer MCP Configuration & Selection Rationale
 
-To empower software engineers developing Lambano Connect with Claude Code CLI, the root configuration `.mcp.json` registers 4 specialized Model Context Protocol (MCP) servers:
+To empower software engineers developing Lambano Connect with Claude Code CLI, the root configuration `.mcp.json` registers 6 specialized Model Context Protocol (MCP) servers:
 
 ```json
 {
@@ -377,6 +377,16 @@ To empower software engineers developing Lambano Connect with Claude Code CLI, t
       "type": "stdio",
       "command": "npx",
       "args": ["-y", "@modelcontextprotocol/server-puppeteer"]
+    },
+    "next-devtools": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "next-devtools-mcp@latest"]
+    },
+    "playwright": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest", "--headless"]
     }
   }
 }
@@ -425,14 +435,30 @@ To empower software engineers developing Lambano Connect with Claude Code CLI, t
 - **Anti-Hallucination Advantage**:
   - Validates that CSS selectors and scraping logic work reliably against fully hydrated client-side web applications.
 
+#### 5. `next-devtools` MCP Server (`next-devtools-mcp`)
+
+- **Transport & Command**: Stdio via `npx -y next-devtools-mcp@latest`.
+- **Engineering Necessity**:
+  - Connects the coding agent to the running Next.js development server for route inspection, runtime diagnostics, and framework-specific tooling.
+  - Requires the local Next.js development server to be running before its tools can inspect the application.
+
+#### 6. `playwright` MCP Server (`@playwright/mcp`)
+
+- **Transport & Command**: Stdio via `npx -y @playwright/mcp@latest --headless`.
+- **Engineering Necessity**:
+  - Provides browser automation for checking local pages and user flows in a headless browser.
+  - Runs without sharing personal browser state or credentials.
+
 ### Comparison Matrix: Developer MCP Servers
 
-| MCP Server      | Binary & Protocol | Primary Scope                              | Upstream Dependencies       | Key Engineering Advantage                                                  |
-| :-------------- | :---------------- | :----------------------------------------- | :-------------------------- | :------------------------------------------------------------------------- |
-| **`postgres`**  | `npx` (stdio)     | Relational DB inspection & query testing   | PostgreSQL 16 / Neon        | Direct schema grounding; eliminates SQL & migration hallucinations.        |
-| **`github`**    | `npx` (stdio)     | Issue tracking, sprint management & PRs    | GitHub REST / GraphQL API   | Synchronizes development with the 90-day FinOps sprint roadmap.            |
-| **`fetch`**     | `uvx` (stdio)     | Fast static HTML & API documentation       | Python / `uv` runner        | Ultra-fast HTML-to-markdown conversion for merchant microdata & docs.      |
-| **`puppeteer`** | `npx` (stdio)     | Dynamic SPA scraping & 360px visual audits | Node.js / Headless Chromium | Renders client-hydrated SPAs (Shein/TikTok) & captures mobile screenshots. |
+| MCP Server          | Binary & Protocol | Primary Scope                              | Upstream Dependencies              | Key Engineering Advantage                                                  |
+| :------------------ | :---------------- | :----------------------------------------- | :--------------------------------- | :------------------------------------------------------------------------- |
+| **`postgres`**      | `npx` (stdio)     | Relational DB inspection & query testing   | PostgreSQL 16 / Neon               | Direct schema grounding; eliminates SQL & migration hallucinations.        |
+| **`github`**        | `npx` (stdio)     | Issue tracking, sprint management & PRs    | GitHub REST / GraphQL API          | Synchronizes development with the 90-day FinOps sprint roadmap.            |
+| **`fetch`**         | `uvx` (stdio)     | Fast static HTML & API documentation       | Python / `uv` runner               | Ultra-fast HTML-to-markdown conversion for merchant microdata & docs.      |
+| **`puppeteer`**     | `npx` (stdio)     | Dynamic SPA scraping & 360px visual audits | Node.js / Headless Chromium        | Renders client-hydrated SPAs (Shein/TikTok) & captures mobile screenshots. |
+| **`next-devtools`** | `npx` (stdio)     | Next.js routes and runtime diagnostics     | Running Next.js development server | Inspects framework-specific routes and diagnostics during development.     |
+| **`playwright`**    | `npx` (stdio)     | Headless browser automation                | Node.js / Headless Chromium        | Verifies local browser flows without personal browser state.               |
 
 ---
 
@@ -625,7 +651,7 @@ In addition to the 6 domain-specific Lambano Connect skills, 20 official framewo
 | Skill Directory                       | Source Package (`skills.sh`)   | Target Stack / Responsibility                                                                                                        |
 | :------------------------------------ | :----------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
 | `turborepo`                           | `vercel/turborepo`             | Official Turborepo task pipeline, caching, filtering, and monorepo troubleshooting                                                   |
-| `vercel-react-best-practices`         | `vercel-labs/agent-skills`     | Official React 19 and Next.js 15 App Router performance and SSR optimization guidelines                                              |
+| `vercel-react-best-practices`         | `vercel-labs/agent-skills`     | Official React 19 and Next.js 16 App Router performance and SSR optimization guidelines                                              |
 | `vercel-composition-patterns`         | `vercel-labs/agent-skills`     | Scalable React 19 component composition, compound components, and reusable API patterns                                              |
 | `vercel-react-native-skills`          | `vercel-labs/agent-skills`     | React Native 0.88 and Expo performance, list virtualization, and native platform patterns                                            |
 | `next-bundle-optimizer`               | `vercel/next.js`               | Official Next.js client bundle size and initial-load route optimization (critical for 3G networks)                                   |
