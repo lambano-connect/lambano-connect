@@ -12,7 +12,6 @@ export default defineConfig({
       ),
       "expo-localization": path.resolve(__dirname, "./src/test/mocks/expo-localization.ts"),
       "expo-router": path.resolve(__dirname, "./src/test/mocks/expo-router.tsx"),
-      "expo-localization": path.resolve(__dirname, "./src/test/mocks/expo-localization.ts"),
       "expo-secure-store": path.resolve(__dirname, "./src/test/mocks/expo-secure-store.ts"),
       "expo-status-bar": path.resolve(__dirname, "./src/test/mocks/expo-status-bar.tsx"),
       "@rn-primitives/slot": path.resolve(__dirname, "./src/test/mocks/rn-primitives-slot.tsx"),
