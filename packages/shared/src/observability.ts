@@ -406,11 +406,17 @@ export function scrubPiiText(text: string): string {
     },
   );
 
+  // Mask Gabon international phone numbers without +/00 prefix (241 + 8 to 9 digits)
+  result = result.replace(
+    /(?<![A-Za-z0-9_])241(?:(?:[\s./-]|%20|%2[DdFf])?\d){8,9}(?![A-Za-z0-9_])/g,
+    REDACTED_PHONE,
+  );
+
   // Mask Gabon local phone numbers (01..., 02..., 06..., 07... with 8 to 10 digits)
   result = result.replace(
-    /(?<![A-Za-z0-9_])0[1267](?:(?:[\s.-]|%20|%2[Dd])?\d){6,8}(?![A-Za-z0-9_])/g,
+    /(?<![A-Za-z0-9_])0[1267](?:(?:[\s./-]|%20|%2[DdFf])?\d){6,8}(?![A-Za-z0-9_])/g,
     (match) => {
-      const digitsOnly = match.replace(/%20|%2[Dd]/gi, "").replace(/\D/g, "");
+      const digitsOnly = match.replace(/%20|%2[DdFf]/gi, "").replace(/\D/g, "");
       return digitsOnly.length >= 8 && digitsOnly.length <= 10 ? REDACTED_PHONE : match;
     },
   );

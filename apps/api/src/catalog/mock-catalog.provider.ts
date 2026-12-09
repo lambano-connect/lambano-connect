@@ -3,9 +3,12 @@ import {
   CatalogCategoryPageSchema,
   type CatalogProduct,
   CatalogProductSchema,
+  eurCentsToFcfa,
   type MarketplaceSource,
   type MerchantCurrency,
   type ParcelCategory,
+  type SearchCatalogToolInput,
+  SearchCatalogToolInputSchema,
 } from "@lambano/shared";
 import {
   type CatalogProvider,
@@ -469,6 +472,46 @@ function deterministicHash(input: string): number {
   return hash >>> 0;
 }
 
+function normalizeSearchText(value: string): string {
+  return value
+    .normalize("NFD")
+    .replaceAll(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .trim();
+}
+
+const FRENCH_STOPWORDS = new Set([
+  "de",
+  "du",
+  "des",
+  "la",
+  "le",
+  "les",
+  "un",
+  "une",
+  "et",
+  "ou",
+  "en",
+  "pour",
+  "avec",
+  "sans",
+  "moins",
+  "plus",
+  "cher",
+  "fcfa",
+  "eur",
+]);
+
+function matchesSearchToken(haystack: string, token: string): boolean {
+  if (haystack.includes(token)) {
+    return true;
+  }
+  if (token.length >= 4 && (token.endsWith("s") || token.endsWith("e"))) {
+    return haystack.includes(token.slice(0, -1));
+  }
+  return false;
+}
+
 export class MockCatalogProvider implements CatalogProvider {
   readonly providerName = "mock";
   private readonly pageSize: number;
@@ -616,5 +659,55 @@ export class MockCatalogProvider implements CatalogProvider {
       available: true,
       lastSyncedAt: this.syncedAtIso,
     });
+  }
+
+  async search(rawInput: SearchCatalogToolInput): Promise<CatalogProduct[]> {
+    const input = SearchCatalogToolInputSchema.parse(rawInput);
+    const normalizedQuery = normalizeSearchText(input.query);
+    const rawTokens = normalizedQuery.split(/\s+/).filter((t) => t.length >= 2);
+    const significantTokens = rawTokens.filter(
+      (token) => !FRENCH_STOPWORDS.has(token) && !/^\d+$/.test(token),
+    );
+    const tokens = significantTokens.length > 0 ? significantTokens : rawTokens;
+
+    const candidates = SEEDED_VENDOR_RECORDS.filter((record) => record.vendorStockQty > 0)
+      .map((record) => this.toNormalizedProduct(record))
+      .filter((product) => {
+        if (input.marketplace && product.marketplace !== input.marketplace) {
+          return false;
+        }
+        if (input.category && product.category !== input.category) {
+          return false;
+        }
+        if (
+          input.maxPriceFcfa !== undefined &&
+          eurCentsToFcfa(product.merchantPriceEurCents) > input.maxPriceFcfa
+        ) {
+          return false;
+        }
+        return true;
+      });
+
+    if (tokens.length === 0) {
+      return candidates.slice(0, input.limit);
+    }
+
+    const scored = candidates
+      .map((product) => {
+        const haystack = normalizeSearchText(
+          `${product.title} ${product.marketplace} ${product.categorySlug ?? ""} ${product.externalId} ${product.colors.join(" ")}`,
+        );
+        const matchCount = tokens.reduce(
+          (count, token) => (matchesSearchToken(haystack, token) ? count + 1 : count),
+          0,
+        );
+        return { product, matchCount };
+      })
+      .filter((entry) => entry.matchCount > 0)
+      .sort((a, b) => b.matchCount - a.matchCount);
+
+    const exactAll = scored.filter((entry) => entry.matchCount === tokens.length);
+    const selected = exactAll.length > 0 ? exactAll : scored;
+    return selected.slice(0, input.limit).map((entry) => entry.product);
   }
 }

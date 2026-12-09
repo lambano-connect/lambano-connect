@@ -177,8 +177,9 @@ export async function fetchCategoryPage(
   category: string,
   cursor?: string | null,
   fetchImpl: typeof fetch = fetch,
+  baseUrlOverride?: string,
 ): Promise<CatalogCategoryFetchResult> {
-  const baseUrl = resolveInternalApiUrl();
+  const baseUrl = (baseUrlOverride ?? resolveInternalApiUrl()).replace(/\/+$/, "");
   const params = new URLSearchParams();
   if (cursor) {
     params.set("cursor", cursor);
@@ -382,8 +383,9 @@ export async function fetchProductById(
 export async function parseCatalogUrl(
   productUrl: string,
   fetchImpl: typeof fetch = fetch,
+  baseUrlOverride?: string,
 ): Promise<CatalogProductFetchResult> {
-  const baseUrl = resolveInternalApiUrl();
+  const baseUrl = (baseUrlOverride ?? resolveInternalApiUrl()).replace(/\/+$/, "");
   try {
     const response = await fetchImpl(`${baseUrl}/catalog/parse-url`, {
       method: "POST",
@@ -452,13 +454,14 @@ function normalizeSearchText(value: string): string {
 async function fetchAllMarketplaceItems(
   marketplace: MarketplaceSource,
   fetchImpl: typeof fetch = fetch,
+  baseUrlOverride?: string,
 ): Promise<{ items: CatalogProduct[]; apiReachable: boolean }> {
   const collected: CatalogProduct[] = [];
   let cursor: string | null = null;
   let apiReachable = false;
 
   for (let pageIndex = 0; pageIndex < 6; pageIndex += 1) {
-    const result = await fetchCategoryPage(marketplace, "all", cursor, fetchImpl);
+    const result = await fetchCategoryPage(marketplace, "all", cursor, fetchImpl, baseUrlOverride);
     if (result.apiReachable) {
       apiReachable = true;
     }
@@ -481,11 +484,12 @@ export async function searchCatalog(
     marketplace?: string;
   },
   fetchImpl: typeof fetch = fetch,
+  baseUrlOverride?: string,
 ): Promise<CatalogSearchResult> {
   const trimmedQuery = options.query?.trim() ?? "";
 
   if (/^https?:\/\//i.test(trimmedQuery)) {
-    const parsed = await parseCatalogUrl(trimmedQuery, fetchImpl);
+    const parsed = await parseCatalogUrl(trimmedQuery, fetchImpl, baseUrlOverride);
     return {
       items: parsed.product ? [parsed.product] : [],
       parsedProduct: parsed.product,
@@ -502,7 +506,9 @@ export async function searchCatalog(
     : STORE_MARKETPLACES.map((m) => m.id);
 
   const results = await Promise.all(
-    targetMarketplaces.map((marketplace) => fetchAllMarketplaceItems(marketplace, fetchImpl)),
+    targetMarketplaces.map((marketplace) =>
+      fetchAllMarketplaceItems(marketplace, fetchImpl, baseUrlOverride),
+    ),
   );
 
   const allItems: CatalogProduct[] = [];

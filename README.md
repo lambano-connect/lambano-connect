@@ -68,7 +68,7 @@ docker run -d --name lambano-postgres \
 docker run -d --name lambano-redis -p 6379:6379 redis:7-alpine
 ```
 
-Appliquer ensuite les migrations Drizzle (une fois générées dans `apps/api/drizzle/`) :
+Appliquer ensuite les migrations Drizzle (une fois générées dans `apps/api/drizzle/`). Elles initialisent aussi, sans écraser les tarifs existants, la route FR → GA par défaut, ses règles et les paliers de commission :
 
 ```bash
 set -a && source apps/api/.env && set +a

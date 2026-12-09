@@ -336,10 +336,10 @@ Rather than streaming unstructured text responses, the LLM outputs structured JS
 Cross-border e-commerce involves sensitive personal and financial data. Lambano Connect enforces rigorous privacy safeguards:
 
 - **Zero PII in LLM Prompts**: Customer full names, telephone numbers, residential street addresses, GPS coordinates, and Mobile Money payment transaction screenshots are **strictly stripped** before prompts are transmitted to the inference model. Prompts only receive pseudonymized order numbers (`LAM-YYYY-NNNN`), product URLs, parcel categories, and integer weights.
-- **EU Paris Model Endpoints Only**: All inference requests are legally and physically constrained to European Union data centers in Paris with Zero Data Retention (ZDR) agreements:
-  - **Mistral AI**: Paris endpoints (`mistral-large-latest`, `codestral-latest`).
+- **EU Paris Model Endpoints Only**: All inference requests are constrained to the approved Paris endpoints with Zero Data Retention (ZDR) agreements:
+  - **Mistral AI**: Approved API endpoint.
   - **Google Cloud Vertex AI**: Region `europe-west9` (Paris).
-  - **AWS Bedrock**: Region `eu-west-3` (Paris).
+  - **AWS Bedrock**: Disabled until a model supports inference strictly within Paris; the current EU geographic profile can route requests to other EU regions.
 - No customer data is ever retained or utilized for model training.
 
 ---

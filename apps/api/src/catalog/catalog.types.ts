@@ -1,4 +1,9 @@
-import type { CatalogCategoryPage, CatalogProduct, MarketplaceSource } from "@lambano/shared";
+import type {
+  CatalogCategoryPage,
+  CatalogProduct,
+  MarketplaceSource,
+  SearchCatalogToolInput,
+} from "@lambano/shared";
 
 export const CATALOG_PROVIDER_TOKEN = Symbol("LAMBANO_CATALOG_PROVIDER");
 export const CATALOG_CACHE_STORE_TOKEN = Symbol("LAMBANO_CATALOG_CACHE_STORE");
@@ -16,6 +21,7 @@ export interface CatalogProvider {
   ): Promise<CatalogCategoryPage>;
   getProduct(marketplace: MarketplaceSource, externalId: string): Promise<CatalogProduct | null>;
   parseUrl(url: string): Promise<CatalogProduct>;
+  search?(input: SearchCatalogToolInput): Promise<CatalogProduct[]>;
 }
 
 export class InvalidCatalogUrlError extends Error {

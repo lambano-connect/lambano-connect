@@ -65,6 +65,8 @@ export function AuthSessionProvider({ children }: { children: React.ReactNode })
   const authenticatedUserId = sessionQuery.data?.user?.id ?? null;
 
   React.useEffect(() => {
+    void queryClient.cancelQueries({ queryKey: ["assistant"] });
+    queryClient.removeQueries({ queryKey: ["assistant"] });
     if (status === "authenticated" && authenticatedUserId) {
       wasIdentifiedRef.current = true;
       void identifyMobileUser(authenticatedUserId);
@@ -89,6 +91,13 @@ export function AuthSessionProvider({ children }: { children: React.ReactNode })
     },
     setAuthenticatedSession: (nextSession) => {
       setPendingSignOutRedirect(null);
+      if (
+        queryClient.getQueryData<AuthSession>(AUTH_SESSION_QUERY_KEY)?.user?.id !==
+        nextSession.user.id
+      ) {
+        void queryClient.cancelQueries({ queryKey: ["assistant"] });
+        queryClient.removeQueries({ queryKey: ["assistant"] });
+      }
       queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, nextSession);
       void queryClient.invalidateQueries({ queryKey: ["orders"] });
       void queryClient.invalidateQueries({ queryKey: ["notifications"] });
@@ -100,6 +109,8 @@ export function AuthSessionProvider({ children }: { children: React.ReactNode })
       void resetMobileUser();
       setPendingSignOutRedirect(options?.redirectTo ?? null);
       queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, null);
+      void queryClient.cancelQueries({ queryKey: ["assistant"] });
+      queryClient.removeQueries({ queryKey: ["assistant"] });
       queryClient.removeQueries({ queryKey: ["orders"] });
       queryClient.removeQueries({ queryKey: ["notifications"] });
       queryClient.removeQueries({ queryKey: ["operator"] });
@@ -109,6 +120,8 @@ export function AuthSessionProvider({ children }: { children: React.ReactNode })
       void resetMobileUser();
       setPendingSignOutRedirect(null);
       queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, null);
+      void queryClient.cancelQueries({ queryKey: ["assistant"] });
+      queryClient.removeQueries({ queryKey: ["assistant"] });
     },
   };
 

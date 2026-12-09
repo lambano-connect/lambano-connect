@@ -203,6 +203,10 @@ export function CartView() {
               </option>
             ))}
           </select>
+          <p className="text-xs text-[#52525B]">
+            Le mode choisi pour un pré-devis s&apos;applique à tout le panier. Vérifie-le ou
+            modifie-le avant de continuer.
+          </p>
         </div>
 
         <div className="rounded-lg bg-white px-3.5 py-1">

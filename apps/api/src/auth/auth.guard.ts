@@ -7,7 +7,7 @@ import {
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { AuthService } from "./auth.service.js";
-import { type AuthenticatedRequest, IS_PUBLIC_KEY } from "./decorators.js";
+import { extractRequestFromContext, IS_PUBLIC_KEY } from "./decorators.js";
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -27,7 +27,11 @@ export class AuthGuard implements CanActivate {
       return true;
     }
 
-    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    const request = extractRequestFromContext(context);
+    if (!request?.headers) {
+      throw new UnauthorizedException("Authentification requise.");
+    }
+
     const session = await this.authService.getSessionFromHeaders(request.headers);
     if (!session?.user) {
       throw new UnauthorizedException("Authentification requise.");
