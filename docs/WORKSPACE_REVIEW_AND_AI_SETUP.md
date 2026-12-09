@@ -346,7 +346,7 @@ Cross-border e-commerce involves sensitive personal and financial data. Lambano 
 
 ## 4. Developer MCP Configuration & Selection Rationale
 
-To empower software engineers developing Lambano Connect with Claude Code CLI, the root configuration `.mcp.json` registers 4 specialized Model Context Protocol (MCP) servers:
+To empower software engineers developing Lambano Connect with Claude Code CLI, the root configuration `.mcp.json` registers 6 specialized Model Context Protocol (MCP) servers:
 
 ```json
 {
@@ -377,6 +377,16 @@ To empower software engineers developing Lambano Connect with Claude Code CLI, t
       "type": "stdio",
       "command": "npx",
       "args": ["-y", "@modelcontextprotocol/server-puppeteer"]
+    },
+    "next-devtools": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "next-devtools-mcp@latest"]
+    },
+    "playwright": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest", "--headless"]
     }
   }
 }
@@ -425,14 +435,30 @@ To empower software engineers developing Lambano Connect with Claude Code CLI, t
 - **Anti-Hallucination Advantage**:
   - Validates that CSS selectors and scraping logic work reliably against fully hydrated client-side web applications.
 
+#### 5. `next-devtools` MCP Server (`next-devtools-mcp`)
+
+- **Transport & Command**: Stdio via `npx -y next-devtools-mcp@latest`.
+- **Engineering Necessity**:
+  - Connects the coding agent to the running Next.js development server for route inspection, runtime diagnostics, and framework-specific tooling.
+  - Requires the local Next.js development server to be running before its tools can inspect the application.
+
+#### 6. `playwright` MCP Server (`@playwright/mcp`)
+
+- **Transport & Command**: Stdio via `npx -y @playwright/mcp@latest --headless`.
+- **Engineering Necessity**:
+  - Provides browser automation for checking local pages and user flows in a headless browser.
+  - Runs without sharing personal browser state or credentials.
+
 ### Comparison Matrix: Developer MCP Servers
 
-| MCP Server      | Binary & Protocol | Primary Scope                              | Upstream Dependencies       | Key Engineering Advantage                                                  |
-| :-------------- | :---------------- | :----------------------------------------- | :-------------------------- | :------------------------------------------------------------------------- |
-| **`postgres`**  | `npx` (stdio)     | Relational DB inspection & query testing   | PostgreSQL 16 / Neon        | Direct schema grounding; eliminates SQL & migration hallucinations.        |
-| **`github`**    | `npx` (stdio)     | Issue tracking, sprint management & PRs    | GitHub REST / GraphQL API   | Synchronizes development with the 90-day FinOps sprint roadmap.            |
-| **`fetch`**     | `uvx` (stdio)     | Fast static HTML & API documentation       | Python / `uv` runner        | Ultra-fast HTML-to-markdown conversion for merchant microdata & docs.      |
-| **`puppeteer`** | `npx` (stdio)     | Dynamic SPA scraping & 360px visual audits | Node.js / Headless Chromium | Renders client-hydrated SPAs (Shein/TikTok) & captures mobile screenshots. |
+| MCP Server          | Binary & Protocol | Primary Scope                              | Upstream Dependencies              | Key Engineering Advantage                                                  |
+| :------------------ | :---------------- | :----------------------------------------- | :--------------------------------- | :------------------------------------------------------------------------- |
+| **`postgres`**      | `npx` (stdio)     | Relational DB inspection & query testing   | PostgreSQL 16 / Neon               | Direct schema grounding; eliminates SQL & migration hallucinations.        |
+| **`github`**        | `npx` (stdio)     | Issue tracking, sprint management & PRs    | GitHub REST / GraphQL API          | Synchronizes development with the 90-day FinOps sprint roadmap.            |
+| **`fetch`**         | `uvx` (stdio)     | Fast static HTML & API documentation       | Python / `uv` runner               | Ultra-fast HTML-to-markdown conversion for merchant microdata & docs.      |
+| **`puppeteer`**     | `npx` (stdio)     | Dynamic SPA scraping & 360px visual audits | Node.js / Headless Chromium        | Renders client-hydrated SPAs (Shein/TikTok) & captures mobile screenshots. |
+| **`next-devtools`** | `npx` (stdio)     | Next.js routes and runtime diagnostics     | Running Next.js development server | Inspects framework-specific routes and diagnostics during development.     |
+| **`playwright`**    | `npx` (stdio)     | Headless browser automation                | Node.js / Headless Chromium        | Verifies local browser flows without personal browser state.               |
 
 ---
 

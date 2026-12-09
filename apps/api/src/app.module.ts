@@ -9,6 +9,7 @@ import { AuthModule } from "./auth/auth.module.js";
 import { RolesGuard } from "./auth/roles.guard.js";
 import { CatalogModule } from "./catalog/catalog.module.js";
 import { DatabaseModule } from "./db/database.module.js";
+import { API_ENV_FILE_PATHS } from "./env.js";
 import { HealthController } from "./health.controller.js";
 import { LogisticsModule } from "./logistics/logistics.module.js";
 import { resolveMcpAllowedOrigins } from "./mcp/mcp.config.js";
@@ -24,7 +25,7 @@ import { UploadsModule } from "./uploads/uploads.module.js";
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: [".env", "../../.env"],
+      envFilePath: [...API_ENV_FILE_PATHS],
     }),
     ObservabilityModule,
     DatabaseModule,
